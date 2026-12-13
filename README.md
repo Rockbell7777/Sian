@@ -30,7 +30,13 @@ Free for personal and business use. Separate redistribution or sale requires pri
 
 ### 개발하던 AI 대화에서 바로 열기
 
-홈에서 **AI와 시작하기 → Codex · Work · CLI**를 누르고 원하는 장면을 적으세요. **시작 문구 복사**를 누르면 이 PC의 실행 경로가 들어갑니다. 로컬 명령을 실행할 수 있는 기존 대화에 붙여 넣으세요.
+> **나** — 카드 한도를 초과했는데 ‘다시 결제하기’만 눈에 띄네. 결제 수단 변경 버튼이 어디 있지?
+>
+> **AI** — 지금은 카드 번호 옆에 있어요. 한도 초과 안내 옆으로 옮겨 볼까요?
+>
+> **나** — 응, 일단 지금 결제 실패 화면을 시안으로 띄워 줘. 코드는 그대로 둬.
+
+처음이라면 시안 홈에서 **AI와 시작하기 → Codex · Work · CLI**를 누르고 `카드 한도 초과 안내가 뜬 결제 화면`을 입력하세요. **시작 문구 복사**를 눌러 실행 경로가 담긴 요청을 개발하던 대화에 붙여 넣습니다. Codex 앱, Codex CLI, CodePet 등에서 이 PC의 명령을 실행할 수 있는 대화에 사용하세요.
 
 GitHub에서 예시를 복사한다면 첫 줄의 경로를 실제 위치로 바꾸세요.
 
@@ -41,7 +47,15 @@ PowerShell에서 & 'C:\앱\Sian.exe' --guide 를 먼저 읽어 줘.
 원본 코드는 그대로 둬. 실행 권한이 없으면 내가 열 주소나 파일을 알려 줘.
 ```
 
-AI가 화면을 준비하고 시안이 그 화면을 엽니다. 화면 이름만으로 로그인이나 클릭 순서가 재생되지는 않습니다. 로컬 앱을 실행할 수 없는 채팅에서는 아래 **함께 보기**의 Chat 방법을 사용하세요.
+AI가 해당 상태를 준비하면 시안이 그 화면을 엽니다. 화면 이름만으로 로그인이나 클릭 순서가 재생되지는 않습니다. 일반 ChatGPT 대화에서는 직접 HTML이나 로컬 주소를 열고 아래 1단계부터 따라 하세요.
+
+1. **직접 옮겨 보기** ‘결제 수단 변경’을 한도 초과 안내 옆으로 끌어 놓고 “안내 옆에서 바로 카드를 바꿀 수 있게 해 주세요”라고 메모합니다. **Space**를 눌러 원래 위치와 비교하세요.
+2. **대화로 돌아가기** **토론 준비**를 누릅니다. ChatGPT에는 **Chat → 한 장으로 복사**로 만든 이미지를, 로컬 명령을 실행할 수 있는 코딩 도구에는 **CLI → 명령문 복사**로 만든 요청을 붙여 넣습니다. 둘 중 하나만 보내면 됩니다.
+3. **의도가 전달됐는지 확인하기** “무엇이 바뀌었어? 모바일에서는 어떻게 배치할까?”라고 물어보세요.
+
+> **답변 예시** — ‘결제 수단 변경’을 왼쪽 20px, 위로 117px 옮겨 한도 초과 안내 옆에 두셨네요. 좁은 화면에서는 안내 바로 아래에 버튼을 두면 문구가 덜 잘리겠어요.
+
+**다시 열 때** 세션마다 보관함이 따로 있습니다. 위 예시를 썼다면 시안 폴더의 PowerShell에서 `.\Sian.exe open --session shop`으로 이어서 보세요. 실행 파일을 두 번 클릭하면 기본 세션인 `web`이 열립니다.
 
 ### 내 화면으로 시작하기
 
@@ -103,7 +117,13 @@ Should **Add a stop** sit beside the day selector or at the top of the page? Try
 
 ### Open a screen from your coding assistant
 
-On the home screen, choose **Start with AI → Codex · Work · CLI**. Enter the screen you want to see, then select **Copy prompt**. Paste it into the conversation where you're developing your app. The prompt includes the path to Sian on your PC.
+> **You** — The card is over its limit, but “Try again” is the first thing I see. Where do I switch cards?
+>
+> **Assistant** — The button is next to the card number. Should we move it next to the error message?
+>
+> **You** — Open the current checkout screen in Sian with the error showing. Leave the code alone for now.
+
+For your first request, choose **Start with AI → Codex · Work · CLI** on the Sian home screen. Enter `Checkout with the card limit error visible`, select **Copy prompt**, and paste it into your existing development conversation. The prompt includes the path to Sian on your PC. This works with the Codex app, Codex CLI or a tool such as CodePet when the session can run local commands.
 
 If your assistant can run local commands, you can also copy this example. Replace the path on the first line with the location of your executable.
 
@@ -116,7 +136,15 @@ Leave my project files untouched. If you can't run local commands,
 tell me which URL or file to open.
 ```
 
-Your assistant prepares the page and Sian opens it. The screen name labels the scene. It does not replay sign-ins or clicks. For a chat app without access to your PC, use the [Chat option](#share-a-review).
+Your assistant prepares the page and Sian opens it. The screen name labels the scene. It does not replay sign-ins or clicks. If you're using a regular ChatGPT conversation, open the HTML file or local URL yourself and start here.
+
+1. **Try the change.** Drag “Change payment method” next to the error. Add a note asking to let people switch cards right there. Hold **Space** to compare the original position.
+2. **Return to the conversation.** Choose **Prepare review**. For ChatGPT, select **Chat → Copy as one image** and paste the image. For a coding assistant that can run local commands, select **CLI → Copy command** and paste the request. You only need one of the two.
+3. **Check what came through.** Ask, “What changed? How would you lay this out on a phone?”
+
+> **Example reply** — You moved “Change payment method” 20 px left and 117 px up, next to the error message. On a narrow screen I'd put the button just below the message so the text has room to wrap.
+
+**To pick up where you left off**, open the same session. Each session has its own library. For the example above, run `.\Sian.exe open --session shop` in PowerShell from the Sian folder. Double-clicking the executable opens the default `web` session.
 
 ### Review your own app
 
