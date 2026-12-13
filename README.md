@@ -1,22 +1,24 @@
 # 시안 · Sian
 
-**“이 버튼을 여기로 옮기면 어떨까?”** 화면에서 직접 옮겨 보고, 마음에 드는 배치와 메모를 한 버전으로 묶어 AI와 이야기하세요.
+**[한국어](#한국어) · [English](#english)** &nbsp; | &nbsp; **[Windows x64 다운로드 · Download](https://github.com/Rockbell7777/Sian/releases/download/v1.4.2/Sian-1.4.2-win-x64.zip)** · [릴리스 · Releases](https://github.com/Rockbell7777/Sian/releases/latest)
 
-Sian lets you rearrange a local web page, compare versions and share one proposal with an AI assistant. Your project files stay intact. [Get started in English](START.en.md)
+**“이 버튼을 여기로 옮기면 어떨까?”** 내 웹 화면의 사본에서 직접 옮겨 보고, 배치를 비교한 뒤 메모와 함께 AI에 보여 주세요. 원본 코드는 그대로 유지됩니다.
 
-**[Windows x64 다운로드 · Download](https://github.com/Rockbell7777/Sian/releases/download/v1.4.2/Sian-1.4.2-win-x64.zip)** · [릴리스와 체크섬](https://github.com/Rockbell7777/Sian/releases/latest) · [무료 사용 · Source Available](LICENSE)
+**“What if this button went here?”** Drag it into place on a copy of your web page, compare layouts and share your notes with an AI assistant. Sian leaves your project files untouched.
 
-개인과 조직 모두 업무에 무료로 쓸 수 있습니다. 직접 빌드·수정하거나 GitHub에서 포크하고 PR을 보낼 수 있습니다. 원본과 수정본의 별도 배포·판매에는 사전 허락이 필요합니다. [이용 및 기여 조건](LICENSE)
+**[Source Available](LICENSE)** · 개인·업무용 무료입니다. 별도 배포와 판매에는 사전 허락이 필요합니다.
 
-Free for personal and business use. Local builds, modifications, GitHub forks and pull requests are welcome. Separate redistribution or sale of original or modified copies requires prior permission. [License and contribution terms](LICENSE)
+Free for personal and business use. Separate redistribution or sale requires prior permission.
 
-![여행 노트에서 날짜 탭을 제목 옆으로 옮기고 일정 추가 버튼의 자리를 바꾼 모습](docs/layout.png)
+![여행 노트에서 일정 추가 버튼을 옮기고 메모를 남긴 모습 / Moving the Add a stop button and leaving a note in the travel journal](docs/layout.png)
+
+## 한국어
 
 버튼 세 개를 옮기려다 캡처 위에 화살표 세 개를 그려 보셨나요? 화살표를 다 그리고도 결과는 상상해야 했습니다. [시안을 만든 이야기](docs/INTRO.ko.md)
 
-## 바로 써 보기
+### 바로 써 보기
 
-1. Windows x64용 `Sian-1.4.2-win-x64.zip`을 풀고 **Sian.exe**를 두 번 클릭합니다. 전용 창은 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), 이미지 생성은 Microsoft Edge를 사용합니다. AI 계정이나 Node.js 설치 없이 사용할 수 있습니다.
+1. [Windows x64용 ZIP](https://github.com/Rockbell7777/Sian/releases/download/v1.4.2/Sian-1.4.2-win-x64.zip)을 풀고 **Sian.exe**를 두 번 클릭합니다. [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), Microsoft Edge와 .NET Framework 4.8이 필요합니다. AI 계정이나 Node.js 설치 없이 사용할 수 있습니다.
 2. **여행 노트로 연습하기**를 선택하거나 내 PC의 HTML 파일 하나를 첫 화면에 끌어다 놓습니다. 실행 중인 앱은 `http://localhost:5173` 같은 로컬 주소로 여세요.
 3. 버튼을 드래그하고 두 번 클릭해 이유를 적습니다. **Space**를 누르고 있으면 원래 위치를 볼 수 있습니다.
 4. **토론 준비**로 v1을 남깁니다. 배치를 바꾼 뒤 한 번 더 누르면 v2가 됩니다. **보관함**에서 두 버전을 나란히 살펴보세요.
@@ -26,7 +28,7 @@ Free for personal and business use. Local builds, modifications, GitHub forks an
 
 ![보관함에서 처음 배치와 두 번째 배치를 비교하는 모습](docs/versions.png)
 
-## 개발하던 AI 대화에서 바로 열기
+### 개발하던 AI 대화에서 바로 열기
 
 홈에서 **AI와 시작하기 → Codex · Work · CLI**를 누르고 원하는 장면을 적으세요. **시작 문구 복사**를 누르면 이 PC의 실행 경로가 들어갑니다. 로컬 명령을 실행할 수 있는 기존 대화에 붙여 넣으세요.
 
@@ -41,7 +43,7 @@ PowerShell에서 & 'C:\앱\Sian.exe' --guide 를 먼저 읽어 줘.
 
 AI가 화면을 준비하고 시안이 그 화면을 엽니다. 화면 이름만으로 로그인이나 클릭 순서가 재생되지는 않습니다. 로컬 앱을 실행할 수 없는 채팅에서는 아래 **함께 보기**의 Chat 방법을 사용하세요.
 
-## 내 화면으로 시작하기
+### 내 화면으로 시작하기
 
 - **개발 서버**를 쓰면 명령 창을 켜 둔 채 브라우저의 로컬 주소를 시안 홈에 붙여 넣으세요. HTML 파일을 찾을 필요가 없습니다. 왼쪽 위 로고를 누르면 홈으로 돌아갑니다.
 - **실행 → 장면 저장**을 누르면 잠깐 뜬 안내나 펼쳐 놓은 메뉴도 나중에 다시 편집할 수 있습니다. 이미 다른 브라우저 탭에 떠 있다면 [로컬 장면 복사 확장 사용법](START.ko.md)을 참고하세요.
@@ -54,7 +56,7 @@ AI가 화면을 준비하고 시안이 그 화면을 엽니다. 화면 이름만
 - **자동 정리**는 기본으로 꺼져 있습니다. 보관함에서 기간과 용량을 지정한 뒤 삭제 후보를 확인하세요. [보호되는 기록과 적용 시점](START.ko.md)
 - 홈의 **연결 해제**는 바로가기를 정리합니다. 보관함의 **⋯**에서 시안이나 프로젝트 기록을 삭제할 수 있고, 버전은 하나씩 삭제할 수 있습니다.
 
-## 함께 보기
+### 함께 보기
 
 | 사용 환경 | 전달 방법 |
 |---|---|
@@ -64,13 +66,13 @@ AI가 화면을 준비하고 시안이 그 화면을 엽니다. 화면 이름만
 
 시안은 대화방을 감시하거나 메시지를 보내지 않습니다. 먼저 혼자 배치를 실험해도 됩니다. [데스크톱, CLI, MCP 설정](docs/CONNECT.ko.md)
 
-## 지원 범위
+### 지원 범위
 
 - 로컬 HTML과 같은 폴더 아래의 스타일, 스크립트, 이미지 및 글꼴을 지원합니다. 로컬 개발 서버는 입력한 주소의 출처로 보내는 GET 요청만 허용합니다.
 - 기존 브라우저의 로그인 상태, 다른 서버에서 불러오는 리소스, 실시간 통신에 의존하는 화면은 달라질 수 있습니다. 캔버스 안의 그림, 동영상, 별도 프레임, 가상 목록은 개별 HTML 요소처럼 다룰 수 없습니다.
-- 신뢰하는 테스트 화면을 여세요. 메모와 이미지에 개인정보가 보이는지 토론 전에 확인하세요. AI가 읽은 뒤에는 해당 서비스의 데이터 처리 정책이 적용됩니다.
+- 신뢰하는 테스트 화면만 여세요. 미리보기에서는 페이지의 스크립트가 실행됩니다. 장면과 메모는 PC에 암호화 없이 저장됩니다. 공유 전 개인정보가 보이는지 확인하세요. AI가 읽은 뒤에는 해당 서비스의 데이터 처리 정책이 적용됩니다.
 
-## 소스에서 실행하기
+### 소스에서 실행하기
 
 Windows x64, Node.js 24, Edge, WebView2 Runtime, .NET Framework 4.8 환경에서 소스 폴더를 열고 실행합니다. 소스에서 전용 창을 처음 띄울 때 WebView2 SDK를 가져옵니다. [오프라인 준비와 브라우저 모드](docs/BUILD.ko.md)
 
@@ -79,4 +81,82 @@ npm.cmd ci
 npm.cmd start
 ```
 
+### 이용과 기여
+
+개인과 조직 모두 업무에 무료로 쓸 수 있습니다. 직접 빌드·수정하거나 GitHub에서 포크하고 PR을 보낼 수 있습니다. 원본과 수정본의 별도 배포·판매에는 사전 허락이 필요합니다. [이용 및 기여 조건](LICENSE)
+
 [처음 사용하기](START.ko.md) · [AI 연결](docs/CONNECT.ko.md) · [빌드와 검사](docs/BUILD.ko.md) · [변경 내역](CHANGELOG.md)
+
+---
+
+## English
+
+Should **Add a stop** sit beside the day selector or at the top of the page? Try both in the travel journal, compare them side by side and send the version you prefer with a note explaining why.
+
+### Get started on Windows
+
+1. [Download the Windows x64 ZIP](https://github.com/Rockbell7777/Sian/releases/download/v1.4.2/Sian-1.4.2-win-x64.zip), extract it and open **Sian.exe**. Sian uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), Microsoft Edge and .NET Framework 4.8. You can try it without an AI account or a separate Node.js installation.
+2. Choose **English** at the bottom of the home screen, then select **Try the travel journal**. Switching languages leaves your saved scenes and notes in their original language.
+3. Drag **Add a stop** next to the day selector. Double-click it to leave a note. Hold **Space** to see the original layout.
+4. Click **Prepare review** to save v1. Move the button again and prepare a second review. Open **Library** and select the project's version count to [compare the two layouts](docs/versions.png).
+5. Choose **Keep** to protect a version from deletion. The bottom of the library shows how much space the current session's scenes and images use.
+
+### Open a screen from your coding assistant
+
+On the home screen, choose **Start with AI → Codex · Work · CLI**. Enter the screen you want to see, then select **Copy prompt**. Paste it into the conversation where you're developing your app. The prompt includes the path to Sian on your PC.
+
+If your assistant can run local commands, you can also copy this example. Replace the path on the first line with the location of your executable.
+
+```text
+In PowerShell, run & 'C:\Apps\Sian.exe' --guide and read the output.
+Open this project's checkout screen in Sian with the payment error visible.
+Prepare that state at a local URL or in a temporary HTML file, then open it
+with --screen "Payment error" --session shop --json.
+Leave my project files untouched. If you can't run local commands,
+tell me which URL or file to open.
+```
+
+Your assistant prepares the page and Sian opens it. The screen name labels the scene. It does not replay sign-ins or clicks. For a chat app without access to your PC, use the [Chat option](#share-a-review).
+
+### Review your own app
+
+- **Open a page.** Drop an HTML file onto the home screen, or leave your development server running and paste its local URL, such as `http://localhost:5173`. Click the Sian logo to return home.
+- **Capture a moment.** In **Run**, open a menu or trigger a message, then click **Save scene**. For a page already open in Edge, see [how to copy a local tab](START.en.md#review-your-own-app).
+- **Resume a draft.** **Edit** saves a copy on your PC as soon as the screen opens. Layout changes and notes save automatically. In **My projects**, choose **Continue** for the draft or **Run source** for the current file or server. Use **＋ Add screen** to group pages from different folders.
+- **Select and duplicate.** Click the selected element's name to see its place in the hierarchy. Press **Ctrl+D** to duplicate it, or use **Ctrl+C** and **Ctrl+V** within the same scene. To select an icon inside a button, use **Alt+Click**. To change that shortcut, press **Ctrl+/** and choose **Select inner element → Ctrl → Save**.
+- **Mark up the layout.** Use **Draw** for arrows, lines, curves, freehand strokes, rectangles and ellipses. Each drawing and duplicate can have its own note.
+- **Compare changes.** Versions are numbered across all screens in a project. Filter by screen in **Library** or choose **Load result** to compare a proposal with the updated app. **Edit from here** keeps a backup of the draft you were working on.
+- **Manage storage.** **Unlink** removes a shortcut and keeps the history. Use **⋯** in **Library** to delete records. **Auto cleanup** is off by default. You can set an age or size limit and review the proposed deletions before confirming. [See which versions stay protected](START.en.md#keep-versions).
+
+### Share a review
+
+Choose **Prepare review**, then pick the option that matches your assistant.
+
+| Where you work | What to do |
+|---|---|
+| **Chat** in a browser or app | Select **Copy as one image** and paste the [numbered layout and notes](docs/share.png) into your chat. |
+| **CLI** with access to your PC | Select **Copy command** and paste the request into your coding session. It includes the executable path and the exact version to read. |
+| **MCP** in a compatible desktop app | Set up the client under **Connect AI**. Use the request in the **MCP** tab to read the selected review in that session. **Revoke access** stops future reads. |
+
+Sian does not monitor conversations or send messages. Check images and notes for private details before sharing. [More about sharing](START.en.md#ask-for-feedback)
+
+### Supported pages and limitations
+
+- Open trusted pages only. Their scripts run in the preview. Keep local styles, scripts, images and fonts in the HTML file's folder or its subfolders. For local servers, the preview allows same-origin GET requests.
+- Pages that rely on an existing browser login, external services or real-time connections may look different. Content inside canvases, videos, embedded frames and virtualized lists may be unavailable for individual selection.
+- Scenes and notes are stored locally without encryption. Once you share a review, the receiving service's data policies apply.
+
+### Run from source
+
+On Windows x64, install Node.js 24 in addition to the desktop requirements above. Open PowerShell in the repository root and run these commands. The first launch of the desktop window downloads the WebView2 SDK.
+
+```powershell
+npm.cmd ci
+npm.cmd start
+```
+
+### License and contributions
+
+Sian is free for personal and business use. You can build and modify it locally, fork it on GitHub and submit pull requests. Separate redistribution or sale of original or modified copies requires prior permission. [License and contribution terms](LICENSE)
+
+[English guide](START.en.md) · [Releases and checksums](https://github.com/Rockbell7777/Sian/releases/latest) · [Build and test instructions in Korean](docs/BUILD.ko.md) · [한국어](#한국어)
