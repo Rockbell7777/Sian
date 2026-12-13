@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict'
+import {join} from 'node:path'
+import {writeFile} from 'node:fs/promises'
+import {withBrowser} from './harness.mjs'
+
+await withBrowser('copies',async({launch,save,savePng,step,store,dir})=>{
+  const {loc,page,click,ready,saved,point,drag,share}=await launch({startProject:'demo'})
+  await ready()
+  const p=await point('#add')
+  const press=k=>page.keyboard.press(k)
+  await page.mouse.click(p.x,p.y)
+  await press('Control+c')
+  await press('Control+v')
+  const first=(await saved()).edits[0]
+  assert.ok(first.copyOf)
+  assert.equal(first.dx,20)
+  assert.equal(first.dy,20)
+  const handle='[data-sian="'+first.id+'"]'
+  const mark=await point(handle)
+  await drag(mark,127,5)
+  const moved=(await saved()).edits[0]
+  assert.equal(moved.dx,147)
+  assert.equal(moved.dy,25)
+  const original=await point('#add')
+  assert.deepEqual(original,p)
+  await loc('note').fill('일정 수정을 여기 두면 어떨까요?')
+  // Check the editor leaves text shortcuts alone without reading or replacing
+  // the clipboard of the person running these tests.
+  assert.ok(await loc('note').evaluate(field=>['KeyC','KeyV'].every(code=>
+    field.dispatchEvent(new KeyboardEvent('keydown',{code,ctrlKey:true,bubbles:true,cancelable:true})))))
+  await loc('note').blur()
+  assert.equal((await saved()).edits.length,1)
+  await loc('layer').focus()
+  await press('Control+d')
+  const second=(await saved()).edits[1]
+  assert.equal(second.copyOf,first.copyOf)
+  assert.equal(second.note,'')
+  await press('Delete')
+  assert.equal((await saved()).edits.length,1)
+  await press('Control+z')
+  assert.equal((await saved()).edits.length,2)
+  await press('Control+y')
+  assert.equal((await saved()).edits.length,1)
+  await click('entries button')
+  await press('Space')
+  assert.equal(await loc('copy').evaluate(f=>f.contentDocument.querySelectorAll('#add').length),1)
+  await click('compare')
+  assert.equal(await loc('copy').evaluate((f,s)=>!!f.contentDocument.querySelector(s),handle),false)
+  await click('compare')
+  await click('duplicate')
+  assert.equal((await saved()).edits.length,2)
+  await click('deleteMark')
+  await saved()
+  await click('entries button')
+  await save('01-copy')
+  step('copy, paste, drag independently, editing a note, duplicate, delete, undo/redo, compare')
+  const {id,version}=await share()
+  const {images,bounds}=store.images(id,version)
+  assert.ok(Math.abs(bounds[0].x-p.left-147)<1)
+  assert.notDeepEqual(images.original,images.draft)
+  await savePng('02-duplicate',Buffer.from(images.draft))
+  assert.match(await loc('requestText').inputValue(),/복제본/)
+  await click('confirm')
+  await click('draw')
+  const area=await loc('layer').boundingBox()
+  const button=await point(handle)
+  await page.mouse.move(area.x+area.width*.39,area.y+area.height*.47)
+  await page.mouse.down()
+  await page.mouse.move(button.x,button.y+25*button.scale,{steps:8})
+  await page.mouse.up()
+  const joint=(await saved()).edits
+  assert.equal(joint.length,2)
+  assert.equal(joint[1].drawing.kind,'arrow')
+  await click('endDraw')
+  const both=await share()
+  const exported=store.images(both.id,both.version)
+  assert.equal(exported.bounds.length,2)
+  assert.match(await loc('requestText').inputValue(),/복제본/)
+  assert.match(await loc('requestText').inputValue(),/편집용 표시/)
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+    async write([item]) {
+      const blob=await item.getType('image/png')
+      window.summary=new Uint8Array(await blob.arrayBuffer()).toBase64()
+    }
+  }}))
+  await click('copySheet')
+  await page.waitForFunction(()=>!!window.summary)
+  const summary=Buffer.from(await page.evaluate(()=>window.summary),'base64')
+  const size=await savePng('02b-summary',summary)
+  assert.equal(size.width,Buffer.from(exported.images.draft).readUInt32BE(16))
+  assert.ok(size.height>Buffer.from(exported.images.draft).readUInt32BE(20))
+  await click('confirm')
+  await click('undo')
+  assert.equal((await saved()).edits.length,1)
+  await click('entries button')
+  step('clipboard image combines a copy, an arrow and a comment')
+  const m=await launch({mobile:true,width:320,height:480})
+  await m.ready()
+  await m.click('peek')
+  await m.loc('note').blur()
+  assert.ok(await m.loc('deleteMark').isVisible())
+  await m.loc('duplicate').tap()
+  assert.equal((await m.saved()).edits.length,2)
+  await save('03-compact')
+  step('copy reopens, exports to PNG and duplicates by touch')
+
+  const sample=join(dir,'group.html')
+  await writeFile(sample,`<!doctype html><meta charset="utf-8"><style>
+    body{margin:0;padding:32px;font:16px sans-serif}
+    #list{width:480px;height:220px;overflow:auto;background:#f1f1f1}
+    #card{width:136px;height:60px;margin:12px;padding:0;border:0;background:#245660;display:flex;align-items:center;justify-content:center;gap:10px;color:white}
+    #corner{position:fixed;bottom:10px;right:10px;width:110px;height:44px}
+    </style><section id="list"><button id="card"><canvas width="34" height="28"></canvas><span>바다</span></button><p style="height:1000px">아래로</p></section>
+    <button id="corner">화면 모서리</button>
+    <script>const ctx=document.querySelector('canvas').getContext('2d');ctx.fillStyle='#d724b3';ctx.fillRect(0,0,34,28)</script>`)
+  let g=await launch({startProject:sample})
+  await g.ready()
+  const source=await g.point('#card')
+  const bitmap=await g.point('canvas')
+  await g.page.mouse.click(source.x,source.y)
+  await g.page.keyboard.press('Control+d')
+  const c=(await g.saved()).edits[0]
+  const sel='[data-sian="'+c.id+'"]'
+  const center=await g.point(sel)
+  await g.drag(center,140,0)
+  await g.saved()
+  const wheel=await g.point(sel)
+  await g.page.mouse.move(wheel.x,wheel.y)
+  await g.page.mouse.wheel(0,390)
+  await g.page.waitForFunction(s=>document.getElementById('copy').contentDocument.querySelector(s).getBoundingClientRect().bottom<0,sel)
+  await g.click('entries button')
+  await g.page.waitForFunction(()=>document.getElementById('copy').contentDocument.getElementById('list').scrollTop===0)
+  await g.saved()
+  assert.deepEqual(await g.point(sel),wheel)
+  const published=await g.share()
+  const image=Buffer.from(store.images(published.id,published.version).images.draft)
+  const pixels=await g.page.evaluate(async({data,x,y})=>{
+    const img=new Image()
+    img.src='data:image/png;base64,'+data
+    await img.decode()
+    const buffer=document.createElement('canvas')
+    buffer.width=img.width
+    buffer.height=img.height
+    const context=buffer.getContext('2d')
+    context.drawImage(img,0,0)
+    return [0,1].map(i=>[...context.getImageData(x+160*i,y+20*i,1,1).data])
+  },{data:image.toString('base64'),x:bitmap.left+10,y:bitmap.top+10})
+  assert.deepEqual(pixels,[[215,36,179,255],[215,36,179,255]])
+  await g.click('confirm')
+  g=await launch()
+  await g.ready()
+  assert.deepEqual(await g.point(sel),wheel)
+  step('copied group and canvas pixels survive export, scroll targeting, reveal and restart')
+  const corner=await g.point('#corner')
+  await g.page.mouse.click(corner.x,corner.y)
+  for (let i=0;i<5;i++) await g.page.keyboard.press('Control+d')
+  const copies=(await g.saved()).edits.slice(1)
+  assert.equal(new Set(copies.map(e=>[e.box.x+e.dx,e.box.y+e.dy].join(','))).size,5)
+  await g.page.keyboard.press('Control+c')
+  await g.page.evaluate(()=>window.showProject('demo'))
+  await g.ready()
+  assert.ok(await g.loc('layer').evaluate(layer=>layer.dispatchEvent(
+    new KeyboardEvent('keydown',{code:'KeyV',ctrlKey:true,bubbles:true,cancelable:true}))))
+  assert.equal(await g.loc('entries button').count(),0)
+  step('repeated Ctrl+D at the edge and private clipboard reset on scene change')
+})

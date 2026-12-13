@@ -1,0 +1,15 @@
+.local/
+.temp/
+node_modules/
+*.log
+*.exe
+*.tgz
+*.mcpb
+*.sqlite*
+.env
+.env.*
+dist/
+coverage/
+Thumbs.db
+.DS_Store
+projects.local.json

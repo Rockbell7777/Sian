@@ -1,0 +1,23 @@
+{
+  "lang": {"message":"en"},
+  "extName": {"message":"Sian · Copy local scene"},
+  "summary": {"message":"Review a scene from a local web app in Sian."},
+  "action": {"message":"Bring a scene into Sian"},
+  "brand": {"message":"Sian"},
+  "intro": {"message":"Open this panel to capture the current scene. Copy it and press "},
+  "outro": {"message":" on the Sian home screen."},
+  "label": {"message":"Screen name"},
+  "example": {"message":"Last turn notice"},
+  "copy": {"message":"Copy scene"},
+  "save": {"message":"Save file"},
+  "imports": {"message":"Imported scene"},
+  "loading": {"message":"Checking this tab…"},
+  "capturing": {"message":"Capturing the current scene…"},
+  "ready": {"message":"Scene ready."},
+  "partial": {"message":"Some images or styles are missing."},
+  "privacy": {"message":"Hide private text and images before copying. This scene may remain in your clipboard history."},
+  "success": {"message":"Copied. Press Ctrl + V on the Sian home screen."},
+  "failure": {"message":"Copy failed. Save a file and drop it onto the Sian home screen."},
+  "saved": {"message":"Drag the saved .sian file onto the Sian home screen."},
+  "blocked": {"message":"Open a local page on localhost or 127.0.0.1 and try again."}
+}

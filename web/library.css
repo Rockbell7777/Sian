@@ -1,0 +1,270 @@
+#history {height:26px;gap:5px;min-width:0;font-size:11.5px;padding:0 6px;color:#6045bd;background:#f5f2ff}
+#history svg {width:14px;flex:none}
+#history span,#archiveTitle,#archiveSession,#currentPin strong,.draftRow b,.draftRow small,#versions :is(strong,small),#versionName {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#archive {width:min(600px,95vw);overflow:hidden;max-height:92dvh}
+#archive[open] {display:flex;flex-direction:column}
+#archive .dialogTop,#enlarged .dialogTop {flex:none;gap:9px;border-bottom:1px solid var(--edge);padding:13px 17px 13px 22px}
+#archiveSession {font-size:12px;color:#676e7e;max-width:28%}
+#archiveBack {margin-left:-8px}
+#libraryView {padding:20px 22px 13px;overflow:auto;scrollbar-width:thin}
+#currentPin {gap:13px;background:#f2efff;width:100%;justify-content:flex-start;height:auto;padding:12px 16px;border-radius:10px;margin-bottom:16px;color:#5936ca}
+#currentPin:hover {background:#eae4ff}
+#currentPin>span:first-of-type {display:grid;gap:2px;text-align:left;min-width:0;flex:1}
+#currentPin small {font-size:11px}
+#currentPin strong {color:#36334e;font-weight:600;font-size:14px}
+#filterField {height:39px;border-radius:9px;border-color:#cad0df}
+#filterField input {font-size:13px}
+#libraryView .row {margin:20px 0 6px;color:#595e70}
+#rowCount {font-size:12px;margin-right:auto}
+#libraryView .archiveCounts {display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+#keptOnly,#keepVersion {height:32px;padding:0 8px;border:1px solid var(--edge);color:#545b71;gap:4px;font-size:12px}
+#keptOnly b {font-weight:600}
+#keptOnly svg,#keepVersion svg,.keptMark svg {width:15px;height:15px}
+#keptOnly[aria-pressed=true],#keepVersion[aria-pressed=true] {background:#f1eeff;border-color:#d7cffd;color:#5936ca}
+:is(#keptOnly,#keepVersion)[aria-pressed=true] svg,.keptMark svg {fill:currentColor}
+.keptMark {display:inline-flex;vertical-align:middle;margin-left:4px;color:#6345e9}
+#usage summary {cursor:pointer;color:#606782;width:fit-content}
+#usage p,#manageUsage {margin-top:5px;line-height:1.55;color:#646a7f;font-size:12px}
+.projectRow {display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--edge);padding:8px 0;color:#393754}
+.projectRow:not(:first-child) {margin-top:12px}
+.projectRow strong {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.projectRow small {color:#636a7f}
+.manageItem {color:#616879;padding:0;width:32px}
+#manage {width:min(420px,94vw)}
+#manage .dialogTop {display:flex;justify-content:space-between}
+#manageForm {padding:4px 22px 20px;font-size:13px}
+#manageInfo {color:#63697d}
+#manageForm .row {display:flex;gap:8px;padding-block:14px 18px;border-bottom:1px solid var(--edge)}
+#manageName {min-width:0;flex:1;height:36px;border:1px solid #c9cdd9;border-radius:7px;padding:0 10px}
+#manageForm .primary {color:white;height:36px;padding-inline:12px}
+#removeRecords {margin:14px 0 0 -8px;color:#a62436}
+#removeRecords:enabled:hover,#deleteVersion:enabled:hover {color:#aa2636;background:#fff0f2}
+.sceneRow {display:flex;align-items:center;gap:7px;padding-block:5px;border-bottom:1px solid #eff0f5}
+.draftRow {flex:1;justify-content:start;min-width:0;text-align:left;gap:11px;height:auto;padding:11px}
+.draftRow>span {display:grid;flex:1;min-width:0;gap:4px}
+.draftRow svg {color:#757e97}
+.draftRow b {font-size:13.5px}
+.draftRow small,.sceneRow>small {font-size:12px;font-weight:400;color:#676c7f}
+.draftRow.active {background:#f6f6fb}
+.draftRow.active svg {color:var(--accent)}
+.sceneRow>.showVersions,.sceneRow>small {min-width:96px;text-align:center}
+.showVersions {color:var(--accent);font-size:12px;gap:6px}
+.showVersions svg {width:15px}
+.emptyList {text-align:center;padding:56px 16px;font-size:13px;color:#64697c}
+.footnote {font-size:12px;margin:16px 0 4px;color:#73778a}
+#archive.detail {width:min(950px,95vw);height:min(740px,92dvh)}
+#versionView {display:grid;grid-template-columns:228px minmax(0,1fr);flex:1;min-height:0}
+#versionRail {display:flex;flex-direction:column;min-height:0;background:#f8f9fc;border-right:1px solid var(--edge)}
+#screenFilter {display:flex;align-items:center;gap:9px;padding:13px 14px 0;font-size:12px;color:#52596e}
+#filterScreen {min-width:0;flex:1;border:1px solid #cdd0dd;border-radius:7px;background:white;height:32px;padding:0 6px;text-overflow:ellipsis}
+#versions {padding:12px 10px;overflow:auto;scrollbar-width:thin}
+#versions button {display:grid;justify-content:stretch;gap:5px;width:100%;height:auto;text-align:left;border:1px solid transparent;border-radius:10px;margin-bottom:4px;padding:12px 14px}
+#versions button[aria-pressed=true] {border-color:#c8bdfb;background:#f0edff}
+#versions button>span {display:flex;flex-wrap:wrap;align-items:center;min-height:19px;gap:5px}
+#versions b {font-size:14px;margin-right:auto;color:#43495d;font-weight:700}
+#versions button[aria-pressed=true] b {color:#5838cc}
+#versions small,#versionMeta {font-size:12px;font-weight:400;color:#73788a;letter-spacing:-.15px}
+#versions em,.diffEntry span {font:600 10.5px/18px 'Segoe UI','Malgun Gothic',sans-serif;padding-inline:6px;border-radius:5px;background:#e3dcff;color:#5834c7}
+#versions em.base {background:#e0efec;color:#1b6456}
+#versions em.backup {background:#f8ebc7;color:#86532a}
+#versionContent {display:flex;flex-direction:column;min-height:0;min-width:0}
+.versionBar {padding:15px 22px 0}
+.versionName,#renameForm,.viewOptions,#diffLabel,#versionActions {display:flex;align-items:center;gap:7px}
+#versionName {font-size:17px}
+#keepVersion {margin-left:auto}
+#startResult {font-size:12px;color:#534194;gap:5px;padding:0 9px}
+#deleteVersion,#rename {padding:0 6px;color:#696e81}
+#deleteVersion svg,#startResult svg {width:15px}
+#deleteVersion:disabled,#removeRecords:disabled {color:#acafba}
+#versionMeta {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.7;margin-top:2px}
+#versionMeta time {white-space:nowrap}
+#versionMeta time::before {content:'· '}
+#versionNotes h4 {font-weight:600;color:#575273;margin:14px 0 0;font-size:12px}
+#versionNotes h3 small {font-size:12px;font-weight:400;color:#575273}
+#rename {color:#666c82}
+#rename svg {width:16px}
+#renameForm input,#compareFrom {padding:5px 8px;border-radius:7px;border:1px solid #c8ccdb;min-width:0;background:white}
+#renameForm input {flex:1;font-size:14px;height:34px}
+.viewOptions {flex:none;padding:13px 22px 10px;justify-content:space-between}
+#viewChooser {margin:0;padding:3px}
+#viewChooser button {height:28px;padding:0 14px}
+#diffLabel {font-size:12px;color:#5f6577;min-width:0;white-space:nowrap}
+#compareFrom {font-size:12px;height:32px;max-width:186px;color:#414658;text-overflow:ellipsis}
+#versionScroll {flex:1;min-height:0;overflow:auto;padding:0 22px 14px;scrollbar-width:thin}
+#pictures {display:flex;gap:12px}
+.previewTile {flex:1;min-width:0;height:clamp(190px,37dvh,338px);border-radius:10px;overflow:hidden;padding:0;cursor:zoom-in;border:1px solid var(--edge);background:#f4f5f9;color:var(--accent)}
+.previewTile:enabled:hover {border-color:#b2a1f6}
+.previewTile img {width:100%;height:100%;object-fit:contain}
+.paired .previewTile {height:clamp(160px,27dvh,248px)}
+.previewTile>span {position:absolute;bottom:5px;left:6px;background:#292e43d9;color:white;font-size:12px;border-radius:5px;padding:2px 7px}
+#versionNotes {margin-top:19px}
+.versionEntry,.diffEntry {display:grid;align-items:baseline;grid-template-columns:auto 1fr auto;gap:5px 9px;border-bottom:1px solid #eeeef3;font-size:13px;padding:11px 0;overflow-wrap:anywhere}
+.versionEntry b {color:var(--accent);font-size:12px;min-width:20px;text-align:center;line-height:20px;background:var(--tint);border-radius:50%}
+.versionEntry small,.diffEntry small {font-size:12px;color:#696f81}
+.versionEntry p,.diffEntry p {grid-column:2/-1;color:#555b70;white-space:pre-wrap;line-height:1.6}
+.diffEntry strong {grid-column:1/3}
+.diffEntry small {grid-column:1;color:#6c50c3}
+#versionActions {flex:none;gap:10px;padding:14px 22px;border-top:1px solid var(--edge)}
+#branch {margin-right:auto;color:#4d5064}
+#backupHelp {color:#6c7182;font-size:12px}
+#archiveMessage {font-size:12px;color:#246259;background:#e9f6f2;padding:10px 22px;overflow-wrap:anywhere}
+#archiveMessage.problem {color:#9e3737;background:#fff3f3}
+#enlarged {width:96vw;max-width:96vw;max-height:94dvh;overflow:hidden;--image-inset:8px}
+#enlarged .dialogTop {height:55px}
+#imageTitle {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#zoomVersions {display:flex;flex:none;gap:2px;background:#f1f2f6;padding:3px;border-radius:10px}
+#zoomVersions button {min-width:50px;height:30px;font-size:13px;font-variant-numeric:tabular-nums}
+#zoomVersions button[aria-pressed=true] {color:var(--accent);background:white;box-shadow:0 1px 4px #29345f26}
+#zoomHint {color:#676e7e;font-size:12px;margin-inline:2px 12px}
+#zoomPane {max-height:calc(94dvh - 55px - 2 * var(--image-inset));margin:var(--image-inset);overflow:auto;display:flex;background:#f0f1f6;overscroll-behavior:contain;border-radius:8px;scrollbar-width:thin}
+#zoomImage {display:block;height:auto;margin:auto;max-width:100%;max-height:inherit;object-fit:contain}
+#zoomImage.full {max-width:none;max-height:none;flex-shrink:0}
+
+@media(max-width:790px){
+  #zoomHint {display:none}
+  #zoomVersions button {min-width:36px;padding-inline:7px}
+  #enlarged .dialogTop {gap:6px}
+  #toggleZoom {font-size:12px;padding-inline:8px}
+  #archive.detail {height:94dvh;max-height:94dvh}
+  #versionView {display:flex;flex-direction:column}
+  #versionRail {flex:none;border:0}
+  #screenFilter {padding:7px 14px 0}
+  #filterScreen {height:28px}
+  #versions {display:flex;gap:6px;flex:none;border-right:none;border-bottom:1px solid var(--edge);padding:8px 12px}
+  #versions button {width:155px;flex:none;margin:0;gap:2px;padding:6px 8px}
+  #versions small {display:none}
+  #versions strong {font-size:12px}
+  #versions b {font-size:12px}
+  #versions em {font-size:10px;line-height:16px;padding-inline:4px}
+  #versionContent {flex:1}
+  .versionBar,.viewOptions,#versionScroll,#versionActions {padding-inline:14px}
+  .versionBar {padding-top:8px}
+  .viewOptions {padding-block:9px}
+  #versionName {font-size:15px}
+  .versionName {gap:3px}
+  #keepVersion {padding:0;width:32px}
+  #keepVersion span {display:none}
+  #startResult {font-size:11px;padding:0 7px}
+  #startResult svg {display:none}
+  #compareFrom {max-width:144px}
+  #versionActions {padding-block:11px;gap:6px}
+  #versionActions button {font-size:12px;padding-inline:10px}
+  #viewChooser button {font-size:12px;padding-inline:10px}
+  #versionMeta {font-size:11px;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+  #archive .dialogTop,#enlarged .dialogTop {padding:8px 12px 8px 16px}
+  #archiveTitle,#imageTitle {font-size:15px}
+}
+@media(max-width:650px){
+  #archiveTitle {margin:0}
+  #archiveSession {font-size:11px;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+}
+@media(max-width:550px){
+  #versionMeta span {display:block}
+  #versionMeta time::before {content:none}
+  #versionNotes {margin-top:12px}
+  #history {max-width:44vw;gap:3px;font-size:11px;padding-inline:5px}
+  footer:has(#history:not([hidden])) #hint {display:none}
+  #libraryView {padding:14px}
+  .draftRow {padding:9px;gap:8px}
+  .draftRow small {font-size:11px}
+  .sceneRow {gap:3px}
+  .sceneRow>.showVersions,.sceneRow>small {min-width:74px;font-size:11px;padding:0 5px}
+  .footnote {font-size:11px}
+  #diffLabel {gap:4px}
+  #compareFrom {max-width:108px}
+  .previewTile {height:clamp(143px,29dvh,245px)}
+  #pictures.paired {flex-direction:column}
+  .paired .previewTile {flex:none;height:clamp(114px,15.3dvh,150px)}
+  .versionEntry {grid-template-columns:auto 1fr}
+  .versionEntry small {grid-column:2}
+  #versionActions button {padding-inline:7px;gap:4px}
+  #versionActions svg {width:14px}
+}
+@media(max-width:375px) {
+  #keptOnly span {display:none}
+  #versionName {font-size:14px;line-height:16px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
+  .versionName button {flex:none}
+  #enlarged .dialogTop {padding-inline:12px 8px;gap:4px}
+  #imageTitle {font-size:13px}
+  #toggleZoom {padding-inline:6px}
+  #history svg,#currentPin>svg,#pinHelp svg {display:none}
+  #viewChooser button {padding-inline:6px}
+  #compareFrom {max-width:86px}
+  .versionBar,.viewOptions,#versionScroll,#versionActions {padding-inline:10px}
+}
+@media(max-height:570px) {
+  #archive.detail .dialogTop {padding-block:4px}
+  #versions button {gap:1px;padding-block:5px}
+  #versionActions {padding-block:7px}
+  .versionBar {padding-top:3px}
+  .viewOptions {padding-block:5px}
+  .previewTile {height:155px}
+  #pictures.paired {flex-direction:row;gap:6px}
+  .paired .previewTile {height:clamp(66px,16dvh,114px);flex:1}
+  .previewTile>span {font-size:10px;bottom:3px;left:3px;padding:0 4px}
+}
+@media(max-height:415px) {
+  #archive.detail {overflow:auto}
+  #versionView {flex:none;min-height:360px}
+  #versionContent {min-height:303px}
+  #versionActions {position:sticky;bottom:0;background:white;z-index:1}
+}
+
+.archiveCounts h3 {margin-right:0}
+#libraryView .archiveCounts {justify-content:flex-start}
+.archiveFoot {border-top:1px solid var(--edge);display:flex;justify-content:space-between;gap:8px;align-items:start;padding-top:10px;margin-top:12px}
+.archiveFoot #usage {padding:6px 0 0;border:none;margin:0}
+#cleanup {font-size:12px;color:var(--accent);height:30px;gap:5px;padding:0 5px}
+#cleanup svg {width:15px}
+#cleanupDialog {width:min(470px,94vw);max-height:92dvh;overflow:auto}
+#cleanupForm {display:flex;flex-direction:column;max-height:92dvh}
+#cleanupDialog .dialogTop,#cleanupDialog .dialogButtons {padding:14px 20px;flex:none}
+.cleanupContent {overflow:auto;padding:4px 22px 18px;font-size:13px;color:#595f72;line-height:1.65;overflow-wrap:anywhere}
+.cleanupContent p {margin:5px 0}
+#cleanupSession {color:#6241d6}
+.limits {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 10px}
+.limits label {font-weight:600;color:#34394d;display:grid;gap:5px;min-width:0}
+.limits input {width:100%;height:36px;border:1px solid #cdd1de;border-radius:7px;padding:6px 10px}
+.cleanupContent .protectNote,.cleanupPreview+p {font-size:12px;color:#636a7e}
+.cleanupPreview {margin:16px 0 10px;padding:12px 14px;background:#f4f3fb;border-radius:9px;font-size:12px}
+#cleanupSummary {color:#453486}
+#cleanupWarning {color:#92431c}
+#cleanupCandidates {margin:8px 0 0;padding-left:16px;max-height:145px;overflow:auto}
+#cleanupCandidates:empty {display:none}
+
+#archive.detail {width:min(1010px,95vw)}
+#versionView {grid-template-columns:252px minmax(0,1fr)}
+#keptHistory {height:31px;color:#696f85;flex:none;padding:0 6px;border:1px solid #dadce8;background:white}
+#keptHistory[aria-pressed=true] {color:var(--accent);background:var(--tint);border-color:#bab0fc}
+#keptHistory[aria-pressed=true] svg {fill:currentColor}
+#versions button.linked {border-color:#c4dfd8;background:#f1faf8}
+#versions button .versionCell {display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0}
+.thumbnail,.draftRow>.thumbnail {display:grid;place-items:center;flex:none;width:60px;height:40px;border-radius:5px;background:#eeeef5;overflow:hidden;border:1px solid #dfe1e9;color:#757d96}
+.thumbnail img {display:block;width:100%;height:100%;object-fit:contain}
+.versionText {min-width:0;flex:1;display:grid;gap:2px}
+#versions button {padding:10px 11px;grid-template-columns:minmax(0,1fr);gap:7px}
+#versions .screenTag {display:block;font-size:11px;max-width:100%;width:fit-content;line-height:18px;background:#e9ebf2;color:#575e75;padding:0 5px;border-radius:4px;font-weight:600}
+#versions button[aria-pressed=true] .screenTag {background:#e2dbfb;color:#5835c7}
+#versions button:not([aria-pressed=true]):not(.linked) em {background:#e9ecf3;color:#59647a}
+#versionLinks {display:flex;overflow:auto;gap:5px;margin:6px 0 0;scrollbar-width:thin}
+#versionLinks button {border:1px solid #e2e1ee;background:#f9faff;font-size:12px;height:28px;padding-inline:8px;color:#6746ca}
+#versionLinks button span:last-child {color:#14735f}
+#versionLinks button:hover {border-color:#beb4ec}
+#versionLinks svg {width:14px;color:#80859a}
+@media(max-width:790px) {
+  #versions button {width:182px;padding:6px 8px;gap:3px}
+  #versions .thumbnail,.draftRow>.thumbnail {width:46px;height:31px}
+  #versions button .versionCell {gap:6px}
+  #versions .screenTag {line-height:16px;font-size:10.5px}
+  #keptHistory {height:28px}
+  #versionLinks {margin-top:3px}
+  #versionLinks button {height:24px;font-size:11px}
+}
+@media(max-height:570px) {
+  #versions button {padding-block:3px}
+  #versions .versionText {gap:0}
+  #versions .versionText strong {display:none}
+  #versions .thumbnail {height:22px;width:34px}
+  #versions {padding-block:4px}
+}

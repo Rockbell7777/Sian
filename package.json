@@ -1,0 +1,33 @@
+{
+  "name": "sian",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "description": "Review and version visual changes to local web apps without editing their source.",
+  "bin": {"sian":"./review.mjs"},
+  "version": "1.4.2",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node review.mjs open",
+    "test": "node --test --test-isolation=none \"test/*.test.mjs\"",
+    "verify": "node test/untouched.mjs && node test/portable.mjs && node test/scroll.mjs && node test/nested.mjs && node test/history.mjs && node test/connect.mjs && node test/navigation.mjs && node test/workspace.mjs && node test/keys.mjs && node test/language.mjs && node test/drawing.mjs && node test/layers.mjs && node test/copies.mjs && node test/start.mjs",
+    "story": "node test/story.mjs",
+    "test:tabs": "node test/tabs.mjs",
+    "fidelity": "node test/freeze.mjs",
+    "test:view": "node test/desktop.mjs",
+    "build:view": "node tools/webview.mjs",
+    "build:icon": "node tools/icon.mjs",
+    "build:win": "node tools/build.mjs",
+    "test:win": "node test/windows.mjs",
+    "package:win": "node tools/package.mjs",
+    "test:package": "node test/package.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "^4.2.0",
+    "playwright": "1.66.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0"
+  }
+}

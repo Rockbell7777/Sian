@@ -1,0 +1,94 @@
+시안 · Sian — 소스 공개형 이용 조건 / Source Available License 1.0
+Copyright (c) 2026 Rockbell7777 and Sian contributors
+https://github.com/Rockbell7777/Sian
+
+1. 사용과 수정
+
+개인과 조직은 시안을 무료로 내려받아 자신의 작업에 사용할 수 있습니다.
+업무와 상업 프로젝트에도 사용할 수 있으며, 이를 위해 로컬에서 소스를
+열람, 복제, 수정하고 빌드할 수 있습니다.
+
+2. 포크와 기여
+
+GitHub 이용약관에 따른 공개 저장소 열람과 포크를 허용합니다. 위 공식
+저장소에 변경을 제안하기 위해 필요한 포크, 브랜치, 패치와 풀 리퀘스트
+(PR)를 공개하고 공유할 수 있습니다.
+
+3. 배포와 표시
+
+위에서 허용하거나 관련 법률상 허용된 경우를 제외하고, 시안의 원본이나
+수정본을 소스 또는 실행 파일 형태로 제3자에게 배포하거나 판매하려면
+저작권자의 사전 허락이 필요합니다. 공식 저장소와 릴리스 링크는 자유롭게
+공유할 수 있습니다.
+
+저작권, 이용 조건과 기여자 표시를 보존하세요. 다른 사람의 작업을 자신의
+작업으로 표시하거나 비공식판을 공식판으로 오인하게 해서는 안 됩니다.
+프로젝트를 설명하거나 출처를 밝히기 위한 이름 사용은 허용합니다.
+
+4. 사용자의 작업과 외부 자료
+
+이 조건은 사용자가 검토하는 프로젝트, 이미지, 메모와 그 결과물의 권리를
+이전하거나 사용을 제한하지 않습니다. 함께 제공되는 외부 라이브러리와
+자료에는 각각의 라이선스가 적용됩니다.
+
+5. 기여 조건
+
+공식 저장소에 PR을 제출하는 기여자는 변경 사항을 제공할 권한이 있음을
+확인합니다. 기여분의 저작권은 기여자에게 남습니다. 기여자는 관리자가
+시안에 기여분을 반영하고 유지·보수하기 위해 이를 복제, 수정, 빌드, 공개,
+배포하고 사용자에게 이 조건으로 이용을 허락할 수 있는 전 세계적, 무상,
+비독점적 권리를 부여합니다. 이미 배포된 버전의 사용과 유지·보수에 필요한
+범위에서 이 허락은 철회할 수 없습니다. 다른 이용 조건으로 기여분을
+재배포할 권한은 별도 합의가 필요합니다.
+
+6. 보증
+
+관련 법률이 허용하는 범위에서 시안은 있는 그대로 제공되며, 특정 목적에
+대한 적합성이나 오류 없는 동작을 보증하지 않습니다.
+
+---
+
+1. Use and modification
+
+Individuals and organizations may download and use Sian free of charge for
+their own work, including business and commercial projects. For these purposes
+they may inspect, copy, modify and build the source code locally.
+
+2. Forks and contributions
+
+You may view and fork the public repository under the GitHub Terms of Service.
+You may publish and share the forks, branches, patches and pull requests (PRs)
+needed to propose changes to the official repository linked above.
+
+3. Distribution and attribution
+
+Except as permitted above or by applicable law, distributing or selling Sian
+to third parties, in original or modified form, as source code or binaries,
+requires prior permission from the copyright holder. You may freely share
+links to the official repository and releases.
+
+Keep the copyright, license and contributor notices. Do not claim another
+person's work as your own or present an unofficial build as official. You may
+use the project name to describe Sian or acknowledge its origin.
+
+4. Your work and third-party materials
+
+These terms do not transfer rights in or restrict the use of projects you
+review, images, notes or your resulting work. Third-party libraries and
+materials remain subject to their respective licenses.
+
+5. Contribution terms
+
+By submitting a PR to the official repository, you confirm that you have the
+right to contribute the changes. You retain copyright in your contribution.
+You grant the maintainers a worldwide, royalty-free, non-exclusive right to
+copy, modify, build, publish and distribute your contribution as part of
+integrating it into and maintaining Sian, and to license it to users under
+these terms. This grant is irrevocable to the extent necessary to use and
+maintain versions already distributed. Redistributing your contribution
+under different terms requires a separate agreement.
+
+6. Warranty
+
+To the extent permitted by applicable law, Sian is provided as is, without
+warranty of fitness for a particular purpose or error-free operation.

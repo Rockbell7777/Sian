@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>여행 노트 · 바닷가 산책</title>
+<style>
+*{box-sizing:border-box} :root{font:15px/1.55 "Segoe UI","Malgun Gothic",sans-serif;color:#1a3637;background:#fffefa}
+body,h1,h2,p{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;font-size:14px;gap:8px;cursor:pointer;font-weight:600;background:transparent;border:0;padding:0;border-radius:9px}
+button:hover{filter:brightness(.94)}.wrap{width:min(1080px,90vw);margin:auto}
+header,nav,.row,.details,.date,.stop,.todo{display:flex;align-items:center;gap:12px}
+header{height:76px;justify-content:space-between}header b{font-size:19px;letter-spacing:-.8px}header svg{width:35px;height:35px}
+nav{gap:30px}nav button{color:#617575;font-size:14px}nav button:first-child{color:#116762}
+.avatar{background:#f5dcc4;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font-size:13px;font-weight:700;color:#71442a}
+.hero{isolation:isolate;position:relative;overflow:hidden;border-radius:18px;background:#c8e8e6;padding:42px 48px;height:258px}
+#coast{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
+.eyebrow{font:700 12px/1.6 'Segoe UI',sans-serif;letter-spacing:2.5px;color:#226465}
+h1{font-family:Georgia,"Malgun Gothic",serif;font-size:39px;letter-spacing:-2px;margin-top:6px}
+.date{font-size:14px;color:#3b5b5b;margin:5px 0 24px;gap:8px}
+.solid{background:#195d58;color:white;height:40px;padding:0 18px}
+.hero .solid{box-shadow:0 2px 3px #2b5e5118}.line{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+.columns{display:grid;grid-template-columns:1.42fr 1fr;gap:54px;margin-top:36px}
+h2{font-size:21px;letter-spacing:-.7px}.row{justify-content:space-between;min-height:38px}
+.tabs{border:1px solid #d6dfd9;background:white;border-radius:9px;display:inline-flex;padding:3px}
+.tabs button{height:27px;font-size:13px;padding:0 13px;color:#63736e;border-radius:6px}
+.tabs [aria-selected=true]{background:#e3efe9;color:#125d52}
+#stops{position:relative;max-height:340px;overflow:auto;scrollbar-width:thin;scrollbar-color:#c0d2cb transparent;padding-right:12px;margin-top:14px}
+.stop{position:relative;gap:18px;min-height:89px;width:100%;text-align:left;justify-content:flex-start;border-radius:0}
+.stop:before{content:'';position:absolute;top:0;bottom:0;left:76px;border-left:1px dashed #b2c5bb;z-index:-1}
+.stop:first-child:before{top:50%}.stop:last-child:before{bottom:50%}
+.stop:after{content:'';width:calc(100% - 116px);bottom:0;right:0;position:absolute;height:1px;background:#dce5df}
+.stop .time{font-size:14px;width:39px;font-weight:600;letter-spacing:.3px}
+.stop i{border-radius:14px;width:39px;height:39px;display:grid;place-items:center;background:#e3efeb;color:#25716a;box-shadow:0 0 0 5px #fffefa}
+.stop:nth-child(3n+2) i{color:#b35739;background:#fce8d9}.stop:nth-child(3n) i{color:#996421;background:#f8edc7}
+.stop b,.stop small{display:block}.stop b{font-size:16px}.stop small{font-weight:400;color:#6e7d78;margin-top:4px;font-size:13px}
+.stop i svg{width:21px;height:21px}.stop .arrow{margin-left:auto;color:#78928b}
+.map{border-radius:15px;display:block;width:100%;margin-top:18px;background:#efe9d6}
+.details{font-size:13px;color:#4c695d;background:#eef5ee;padding:5px 10px;border-radius:6px;font-weight:600}
+aside p{font-size:13px;padding:12px 0;color:#63756f}
+#pack{margin:46px 0 80px;border-top:1px solid #dce5df;padding:26px 0}
+.todos{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:14px}
+.todo{padding:16px;border:1px solid #dce5df;border-radius:10px;background:white;font-size:14px;cursor:pointer}
+.todo:has(:checked){color:#667a72;text-decoration:line-through}.todo input{width:17px;height:17px;accent-color:#195d58}
+dialog{padding:26px;border:0;border-radius:16px;width:min(350px,90vw);color:#1a3637}dialog::backdrop{background:#162f3370}
+dialog p{margin:14px 0 24px}dialog input{display:block;width:100%;padding:9px 10px;border:1px solid #9db7b0;border-radius:6px;margin:14px 0}
+@media(max-width:800px){.columns{gap:24px}.hero{padding:28px}.stop{gap:10px}.stop:before{left:68px}.stop:after{width:calc(100% - 98px)}}
+@media(max-width:660px){
+  :root{font-size:14px}.wrap{width:91vw}header{height:60px}header b{font-size:16px}header svg{width:28px;height:28px}
+  nav{gap:17px}nav button{font-size:13px}nav button:first-child{display:none}.hero{height:208px;padding:22px;border-radius:14px}
+  .hero svg#coast{width:151%;left:-44%}.hero:after{position:absolute;content:'';inset:0;background:linear-gradient(90deg,#d8f0ed 0%,#d8f0edec 40%,transparent 78%);z-index:-1}
+  h1{font-size:27px}.date{font-size:12px;margin:5px 0 20px}.eyebrow{font-size:10px}.solid{font-size:13px;height:36px}
+  .columns{grid-template-columns:1fr;gap:24px;margin-top:22px}h2{font-size:18px}.stop{min-height:77px}.stop b{font-size:14px}
+  .stop small{font-size:12px}.tabs button{font-size:12px;padding:0 10px}.stop i{width:33px;height:33px;border-radius:11px}
+  .stop:before{left:65px}#stops{max-height:292px;margin-top:6px}.todos{grid-template-columns:1fr 1fr;gap:8px}.todo{padding:8px;gap:7px}
+}
+</style></head>
+<body><div id="root" class="wrap">
+<header>
+  <div class="row"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#155d57"/><path d="M8 21 32 9 21 33l-4-9z" fill="#f7f5cd"/><path d="m17 24 15-15-12 17" fill="#83c3b3"/></svg><b>여행 노트</b></div>
+  <nav><button onclick="document.getElementById('route').scrollIntoView()">여행 일정</button><button onclick="document.getElementById('pack').scrollIntoView()">준비물</button><span class="avatar">봄</span></nav>
+</header>
+<section class="hero">
+<svg id="coast" viewBox="0 0 1080 258" preserveAspectRatio="xMaxYMid slice" role="img" aria-label="바다와 등대">
+<defs>
+<linearGradient id="sky" x2="1" y2=".25"><stop stop-color="#e2f3ee"/><stop offset="1" stop-color="#a8dadd"/></linearGradient>
+<linearGradient id="haze"><stop stop-color="#e2f3ee"/><stop offset="1" stop-color="#e2f3ee" stop-opacity="0"/></linearGradient>
+<g id="pine"><path d="M-2 0h4l-1-50h-2z" fill="#265e54"/><path d="M0-65-12-36h5l-11 22 17-4 18 4-11-24h6z" fill="#28736b"/></g>
+</defs>
+<rect width="1080" height="258" fill="url(#sky)"/>
+<circle cx="785" cy="97" r="61" fill="#fff3ba"/>
+<path d="M481 79c18-21 47-18 52-15 11-31 70-30 76-2 27-4 37 4 43 17zM826 39c15-19 40-12 40-12 14-39 64-22 65 0 20-3 33 5 36 12z" fill="#f5faf0" opacity=".8"/>
+<path d="M290 161Q510 66 638 151Q720 107 825 155Q930 126 1080 79V231H280Z" fill="#95c8c2"/>
+<path d="M230 190Q370 141 444 124T670 169Q720 168 888 152T1080 99V258H200Z" fill="#68aaa4"/>
+<path d="M287 171H1080V258H287Z" fill="#51b3b2"/>
+<path d="M522 187h76m14 12h97m78 4h103m-195 15h114m-276 6h110m192 17h112m-199-58h38" fill="none" stroke="#bfe8d9" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(962 163)">
+<path d="M-21 0 -13-82H14L22 0" fill="#fffce8"/><path d="m9-82 6 82h9l-9-82" fill="#e5cdac"/>
+<path d="M-19-24h38l-2-16h-34zM-15-62h30v-11h-30z" fill="#de7150"/>
+<rect x="-13" y="-105" width="26" height="23" fill="#285957"/><rect x="-8" y="-101" width="16" height="13" fill="#ffe899"/>
+<path d="M-20-105 0-120 20-105Z" fill="#cf5639"/><path d="M-22-82h44M0-116v-11" stroke="#245052" stroke-width="4"/>
+<path d="M-5 0v-14q5-6 10 0V0z" fill="#285957"/>
+</g>
+<path d="M852 192q59-57 124-36l108-59v100z" fill="#327668"/>
+<path d="M896 181q70-32 113-17l71-33v90l-100-27H888z" fill="#285752"/>
+<path d="M402 258Q507 139 594 170L728 258Z" fill="#36806d"/>
+<path d="M938 258q51-37 91-33l51-40v73zM408 258Q514 188 632 228L724 258Z" fill="#1e5e58"/>
+<use href="#pine" x="561" y="184"/><use href="#pine" x="524" y="218"/><use href="#pine" x="596" y="213"/>
+<use href="#pine" x="1052" y="147"/><use href="#pine" x="1027" y="162"/><use href="#pine" x="1076" y="134"/>
+<path d="M674 65q10-3 17 6 3-11 14-12m-79 38q8-1 12 6 6-9 15-6m186-14q7-3 12 5 4-9 13-8" stroke="#397570" stroke-width="3" fill="none" stroke-linecap="round"/>
+<rect width="553" height="258" fill="url(#haze)"/>
+</svg>
+<div class="eyebrow">GANGNEUNG &nbsp; / &nbsp; 02 DAYS</div>
+<h1>강릉, 바다 따라</h1>
+<div class="date"><svg class="line" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/></svg>6월 14일 – 6월 15일 &nbsp; · &nbsp; 2명</div>
+<button class="solid" id="add"><svg class="line" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>일정 추가</button>
+</section>
+<div class="columns">
+<section id="route"><div class="row"><h2>여행 일정</h2><div class="tabs" role="tablist"><button role="tab" aria-selected="true">1일차</button><button role="tab">2일차</button></div></div>
+<div id="stops"></div></section>
+<aside>
+<div class="row"><h2>오늘의 경로</h2><span id="count" class="details"></span></div>
+<svg class="map" viewBox="0 0 380 252" role="img" aria-label="해변 산책길 약도">
+<path d="M300 0q-20 69 34 104l-28 54q-68 17-77 94H380V0Z" fill="#a1dcdc"/>
+<path d="M79 0 35 86l-35-4V0M227 74l-37-60 97-14-20 59zM0 178l34-35 36 46-38 63H0M192 216l52-74 32 14-57 96" fill="#c9dfbd"/>
+<path d="M22 0 76 114l52-24 30 49 54-40 13 37 81-59M26 252l105-137L64 21 159 0M175 252l-33-89 48-6 67-157M0 215l139-52 108 59" stroke="#fffdfa" stroke-width="7" fill="none"/>
+<path d="M0 81l104 42 69 129M104 124 182 80l61-37 52 16" stroke="#fffdfa" stroke-width="13" fill="none"/>
+<path d="M62 188 110 123 180 82 243 42 279 55 251 133 202 193" stroke="#168276" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 6" fill="none"/>
+<g fill="#165e55" stroke="#fff" stroke-width="3"><circle cx="62" cy="188" r="13"/><circle cx="180" cy="82" r="13"/><circle cx="279" cy="55" r="13"/><circle cx="202" cy="193" r="13" fill="#df6a43"/></g>
+<g fill="white" font-size="13" font-weight="700" text-anchor="middle"><text x="62" y="193">1</text><text x="180" y="87">2</text><text x="279" y="60">3</text><text x="202" y="198">4</text></g>
+<g fill="#465e59" font-size="12" font-weight="600"><text x="30" y="218">강릉역</text><text x="132" y="60">소나무길</text><text x="212" y="28">바다 카페</text><text x="189" y="227">해변</text></g>
+</svg><p>첫날 산책길 &nbsp; · &nbsp; 역에서 해변까지 천천히 걸어요.</p></aside></div>
+<section id="pack"><div class="row"><h2>준비물</h2><span id="progress" class="details"></span></div><div class="todos"></div></section>
+<dialog id="detail"><h2></h2><p></p><button class="solid" onclick="this.parentNode.close()">닫기</button></dialog>
+<dialog id="new"><form method="dialog"><h2>일정 추가</h2><input aria-label="장소" placeholder="장소 이름" required maxlength="28"><input aria-label="시간" type="time" value="19:00" required><div class="row"><button value="cancel" formnovalidate>취소</button><button class="solid" value="add">추가</button></div></form></dialog>
+</div><script>
+const english=new URLSearchParams(location.search).get('lang')==='en'
+if (english) {
+  document.documentElement.lang='en'
+  document.title='Travel journal · Coastal walk'
+  const copy={
+    '여행 노트':'Travel journal','여행 일정':'Itinerary','준비물':'Packing list','봄':'B',
+    '강릉, 바다 따라':'Coastal Gangneung','일정 추가':'Add a stop','1일차':'Day 1','2일차':'Day 2',
+    '오늘의 경로':"Today's route",'강릉역':'Station','소나무길':'Pine trail','바다 카페':'Sea Café','해변':'Beach',
+    '닫기':'Close','취소':'Cancel','추가':'Add'
+  }
+  for (const tag of document.querySelectorAll('header b,nav button,.avatar,h1,h2,button,svg text')) {
+    const node=tag.lastChild
+    if (node && Object.hasOwn(copy,node.nodeValue)) node.nodeValue=copy[node.nodeValue]
+  }
+  document.querySelector('.date').lastChild.nodeValue='June 14–15  ·  2 people'
+  document.querySelector('aside p').textContent='Day 1  ·  A slow walk from the station to the beach.'
+  document.querySelector('#coast').setAttribute('aria-label','Sea and lighthouse')
+  document.querySelector('.map').setAttribute('aria-label','Coastal walk map')
+  const [place,time]=document.querySelectorAll('#new input')
+  place.setAttribute('aria-label','Place')
+  place.placeholder='Place name'
+  time.setAttribute('aria-label','Time')
+}
+const trips=english?[
+[['09:30','Gangneung Station','Meet outside the station'],['10:20','Pine trail','Walk through the pines'],['12:00','Sea Café','Brunch by the window'],['14:30','Gangmun Beach','Listen to the waves'],['16:00','Local bookshop','Pick up postcards and a book'],['18:30','Jungang Market','Dinner before heading back']],
+[['08:00','Coastal path','A quiet morning stroll'],['10:00','Chodang Village','Soft tofu and alleyways'],['12:00','Check out','Pack up'],['13:20','Gyeongpo Lake','Rent bikes'],['16:00','Coffee Street','Pick up souvenirs'],['18:00','Gangneung Station','Train home']]]:[
+[['09:30','강릉역 도착','역 앞에서 만나기'],['10:20','소나무길 산책','솔향 가득한 숲길을 따라 걷기'],['12:00','바다 카페','창가 자리에서 브런치'],['14:30','강문 해변','파도 소리를 들으며 쉬기'],['16:00','동네 책방','엽서와 작은 책 고르기'],['18:30','중앙시장','저녁 먹고 숙소로 돌아가기']],
+[['08:00','해안 산책로','천천히 아침 바다 걷기'],['10:00','초당 마을','순두부 먹고 골목 산책'],['12:00','숙소 체크아웃','짐 챙기기'],['13:20','경포호','자전거 타기'],['16:00','커피 거리','기념품 사기'],['18:00','강릉역','집으로 출발']]]
+const icons=['M6 3h12v15H6zM6 12h12M9 15h.1m6 0h.1M9 18l-3 3m9-3 3 3M12 3v9','M12 2 4 13h4l-5 6h18l-5-6h4zM12 19v3','M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6ZM17 9h2a3 3 0 1 1-2 5M4 22h14M8 2v2m5-2v2','M3 13q3 4 6 0t6 0 6 0M3 18q3 4 6 0t6 0 6 0M8 8a4 4 0 1 1 8 0']
+const el=id=>document.getElementById(id)
+let day=0
+function render(){
+  document.querySelectorAll('[role=tab]').forEach((tab,i)=>{
+    tab.setAttribute('aria-selected',i===day)
+    tab.onclick=()=>{day=i;el('stops').scrollTop=0;render()}
+  })
+  el('count').textContent=english?'Day '+(day+1)+' · '+trips[day].length+' stops':(day+1)+'일차 · '+trips[day].length+'곳'
+  el('stops').replaceChildren(...trips[day].map(([time,name,desc],i)=>{
+    const btn=document.createElement('button')
+    btn.className='stop'
+    btn.innerHTML='<span class="time"></span><i><svg class="line" viewBox="0 0 24 24"><path d="'+icons[i%4]+'"/></svg></i><span><b></b><small></small></span><svg class="line arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>'
+    btn.querySelector('.time').textContent=time
+    btn.querySelector('b').textContent=name
+    btn.querySelector('small').textContent=desc
+    btn.onclick=()=>{const d=el('detail');d.querySelector('h2').textContent=name;d.querySelector('p').textContent=time+' · '+desc;d.showModal()}
+    return btn
+  }))
+}
+el('add').onclick=()=>{el('new').returnValue='';el('new').showModal()}
+el('new').onclose=()=>{
+  const d=el('new')
+  if(d.returnValue!=='add')return
+  const [name,time]=d.querySelectorAll('input')
+  trips[day].push([time.value,name.value,english?'Added stop':'추가한 일정'])
+  trips[day].sort((a,b)=>a[0].localeCompare(b[0]))
+  render()
+  const row=trips[day].findIndex(stop=>stop[1]===name.value)
+  el('stops').children[row].scrollIntoView({block:'nearest'})
+  d.querySelector('form').reset()
+}
+const todos=document.querySelector('.todos')
+for (const item of english?['Camera','Two rolls of film','Sunscreen','Light jacket','Sneakers','Power bank']:['카메라','필름 두 통','선크림','가벼운 겉옷','운동화','보조 배터리']) {
+  const label=document.createElement('label')
+  label.className='todo'
+  label.innerHTML='<input type="checkbox">'+item
+  todos.append(label)
+}
+todos.querySelector('input').checked=true
+todos.onchange=()=>{el('progress').textContent=todos.querySelectorAll(':checked').length+' / 6'}
+todos.onchange()
+render()
+</script></body></html>

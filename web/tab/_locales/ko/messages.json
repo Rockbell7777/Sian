@@ -1,0 +1,23 @@
+{
+  "lang": {"message":"ko"},
+  "extName": {"message":"시안 · 로컬 장면 복사"},
+  "summary": {"message":"열어 둔 로컬 웹 앱의 지금 장면을 시안에서 검토합니다."},
+  "action": {"message":"시안으로 장면 가져오기"},
+  "brand": {"message":"시안"},
+  "intro": {"message":"원하는 순간에 이 창을 열면 장면이 고정돼요. 복사한 뒤 시안 홈에서 "},
+  "outro": {"message":"를 누르세요."},
+  "label": {"message":"화면 이름"},
+  "example": {"message":"예) 마지막 턴 알림"},
+  "copy": {"message":"장면 복사"},
+  "save": {"message":"파일 저장"},
+  "imports": {"message":"가져온 장면"},
+  "loading": {"message":"로컬 탭을 확인하고 있어요."},
+  "capturing": {"message":"보이는 장면을 고정하고 있어요."},
+  "ready": {"message":"장면이 준비됐어요."},
+  "partial": {"message":"일부 이미지나 스타일이 누락됐어요."},
+  "privacy": {"message":"화면의 글과 이미지가 포함돼요. 민감한 내용은 미리 가려 주세요. 복사하면 클립보드 기록에 남을 수 있어요."},
+  "success": {"message":"복사했어요. 시안 홈에서 Ctrl + V를 누르세요."},
+  "failure": {"message":"복사하지 못했어요. 파일로 저장해 시안 홈으로 끌어다 놓으세요."},
+  "saved": {"message":"저장한 .sian 파일을 시안 홈으로 끌어다 놓으세요."},
+  "blocked": {"message":"이 탭을 가져올 수 없어요. localhost나 127.0.0.1에서 실행한 페이지에서 다시 열어 주세요."}
+}

@@ -1,0 +1,244 @@
+/* Workspace entry and source picker */
+.sourceTitle {display:grid;min-width:0;text-align:left;max-width:clamp(110px,18vw,260px);line-height:1.32}
+.sourceTitle :is(strong,small) {overflow:hidden;text-overflow:ellipsis}
+.sourceTitle small {color:#707486;font-size:11px;font-weight:400}
+#project {height:42px}
+#connect {color:#505466}
+#sourceDialog {width:min(670px,94vw);max-height:min(90dvh,860px);scrollbar-width:thin}
+#sourceDialog.first::backdrop {background:radial-gradient(#dadce5 .8px,transparent 1px) center/17px 17px,#f3f4f8;backdrop-filter:none}
+#sourceDialog.first {box-shadow:0 15px 40px #242c5220,0 1px 5px #22263d0f;border:1px solid #e0e2eb}
+.openHead,.openFoot,.sourceRow,.field,#sourceForm,.sample,.sourceRow button {display:flex;align-items:center}
+.openHead {gap:6px;padding:18px 24px;border-bottom:1px solid var(--edge)}
+.dialogIdentity {display:contents}
+#brandName {font-size:18px;letter-spacing:-.7px;margin-left:3px}
+#sessionLabel {font:12px/1.4 'Segoe UI',sans-serif;border-left:1px solid #e2e3e9;padding-left:12px;margin-left:7px;margin-right:auto;color:#696d7d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.openHead button {color:#535869;gap:6px}
+.openHead button svg {width:16px}
+.openBody {padding:32px 32px 26px}
+#sourceDialog.dropping .openBody {background:#f5f3ff;outline:2px dashed var(--accent);outline-offset:-8px}
+@media (hover:none), (max-width:650px) {.dropHint {display:none}}
+#openHeading {font-size:24px;letter-spacing:-1px}
+.guide {font-size:13px;line-height:1.65;color:#606479;margin-top:5px}
+#sourceForm {margin-top:19px;gap:9px}
+.resultImport {margin-top:14px;padding-block-start:12px;border-top:1px solid var(--edge);white-space:normal}
+.resultImport strong {color:var(--ink)}
+.resultImport p {margin:4px 0 9px}
+.resultImport [role=alert] {color:#ac3042}
+#sourceForm button,.field {border-radius:9px;height:42px}
+#sourceForm .primary {min-width:68px}
+.bordered {border:1px solid #cdd0dd;color:#474b5e;background:white;padding-inline:13px}
+.field {flex:1;min-width:0;padding:0 12px;gap:9px;border:1px solid #b8bdcf;color:#75798a}
+.field:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px var(--tint);color:var(--accent)}
+.field input {outline:none;border:0;padding:0;min-width:0;width:100%;font-size:14px;color:#2c3042}
+#sourceError,.inlineError {font-size:13px;color:#ad3232;margin-top:12px;overflow-wrap:anywhere}
+#sourceGroups h3 {color:#585d72;margin:24px 0 5px;font-size:12px}
+.sourceRow {gap:6px;border-bottom:1px solid #f0f0f5}
+.sourceRow button:first-child {flex:1;min-width:0;gap:14px;height:auto;padding:10px 8px 10px 6px;text-align:left}
+.sourceRow button:first-child>span,.sample>span:nth-child(2) {min-width:0;flex:1;display:grid;gap:2px}
+.sourceRow button svg {color:var(--accent)}
+.sourceRow button svg:last-child {color:#8b8ea3}
+.sourceRow button b {font-size:14px}
+.sourceRow :is(b,small) {overflow:hidden;text-overflow:ellipsis}
+.sourceRow small,.sample small {font-size:12px;font-weight:400;color:#676c7d}
+.sourceRow .shortcut,#detached .shortcut {flex:none;height:32px;font-size:12px;color:#574685;border:1px solid #d9d6e6}
+.shortcut:hover:enabled {background:#f6f4ff;border-color:#bcaeeb}
+.shortcutHint,#sourceOptions p {color:#686e80;font-size:12px;line-height:1.6;margin:6px 0}
+#sourceOptions,#detached {margin-top:12px;font-size:12px;color:#5d6277}
+#sourceOptions summary,#detached summary {width:fit-content;cursor:pointer;padding-block:3px;font-weight:600}
+#sourceOptions[open] summary,#detached[open] summary {color:#5738c5}
+#detached .row {gap:8px;padding:4px 0;border-bottom:1px solid var(--edge)}
+#detached .row span {overflow-wrap:anywhere}
+.targetFields {margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.targetFields :is(input,select) {min-width:135px;max-width:100%;flex:1;padding:6px;border:1px solid #c9cedd;border-radius:6px;background:white}
+.sample {width:100%;gap:16px;padding:12px;margin-top:25px;background:#f6f7fb;border:1px solid #eaeaf2;border-radius:12px;white-space:normal;height:auto;text-align:left;font-size:14px}
+.sample:hover:enabled {background:#f1f0fc;border-color:#dad6f9}
+.sample>span:last-child {margin-right:6px;color:#5b6072}
+.sampleArt {border-radius:7px;overflow:hidden}
+.openFoot {border-top:1px solid var(--edge);background:#fcfcfe;justify-content:space-between;padding:9px 26px 9px 32px;gap:8px;color:#626779;font-size:12px}
+.openFoot span {display:flex;align-items:center;gap:6px;margin-right:auto}
+.localeChoice {position:relative;display:flex;align-items:center;flex:none}
+.localeChoice svg {pointer-events:none;position:absolute;left:8px}
+.localeChoice select {width:102px;padding:0 3px 0 27px;background:transparent;color:#484f65;border:1px solid var(--edge);border-radius:7px;height:32px;cursor:pointer;font:inherit;font-weight:600}
+.localeChoice select:hover {background:#efedfb}
+:lang(en)#compare span:last-child {display:none}
+#startKeys {font-size:12px;font-weight:600;color:#525972;gap:5px}
+.openFoot svg {color:var(--accent);width:15px}
+@media(max-width:1130px){#connect span{display:none}}
+@media(max-width:840px){.sourceTitle small{display:none}.sourceTitle{max-width:110px}}
+@media(max-width:650px){
+  #connect {display:none}
+  .openHead {padding:11px 12px;gap:3px}
+  .openHead button {padding:0 7px;font-size:12px}
+  .dialogIdentity {display:grid;flex:1;min-width:0;grid-template-columns:minmax(0,1fr);line-height:1.35}
+  .openHead .dialogIdentity {margin-left:5px}
+  #brandName {font-size:16px;margin-left:0}
+  #sessionLabel {font-size:11px;border:0;padding:0;margin:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+  .openBody {padding:22px 18px}
+  #openHeading {font-size:20px}
+  #sourceForm {display:grid;grid-template-columns:1fr auto;gap:10px 7px}
+  .field {padding-inline:9px;gap:7px}
+  #sourceForm button,.field {height:40px}
+  #sourceForm .primary {min-width:50px;padding:0 10px}
+  #fileOpen {grid-column:1/-1}
+  .sample {gap:12px;margin-top:20px;font-size:13px}
+  .sampleArt svg {width:65px;height:auto}
+  .sample small {font-size:11.5px}
+  .sample>span:last-child {display:none}
+  .openFoot {font-size:11px;letter-spacing:-.1px;padding:8px 12px 8px 16px}
+  .openFoot span {display:none}
+  #startKeys {font-size:12px;padding:0 4px}
+  .localeChoice select {font-size:12px}
+  .sourceRow button {padding-inline:6px}
+  .sourceRow .shortcut,#detached .shortcut {height:38px;padding-inline:10px}
+  .sourceRow .shortcut+button {width:36px;height:38px}
+  .targetFields input {flex-basis:100%}
+  .sourceRow button:first-child {gap:9px}
+  .sourceRow small {text-align:left}
+  .sourceRow button b {font-size:13px}
+}
+@media(max-width:375px){.openHead button svg{display:none}.openHead #closeSource svg{display:block}.openHead img{width:24px;height:24px}}
+/* Copying is always an explicit action. Keep the visible text selectable. */
+#connectionDialog, #dialog:has(.handoff) {width:min(534px,94vw);max-height:92dvh;scrollbar-width:thin}
+#dialog[open]:has(.handoff) {display:flex;flex-direction:column;overflow:hidden}
+#dialog:has(.handoff) .dialogTop {flex:none}
+#dialog:has(.handoff) #dialogBody {white-space:normal;line-height:1.55;max-height:none;min-height:0;scrollbar-width:thin;overscroll-behavior:contain}
+#dialog:has(.handoff) .dialogButtons {flex:none;gap:16px;padding:12px 22px;border-top:1px solid var(--edge)}
+.settings {padding:0 24px 20px}
+.scope,.prepared,.copyActions,.shareLinks,.tabs {display:flex;align-items:center;gap:8px}
+.scope,.prepared {font-size:13px;min-width:0;line-height:1.6}
+.scope b,.prepared strong {color:var(--accent);max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scope span,.prepared span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scope span {color:#63687e}
+.settings .guide,.disclose,.sendTip {font-size:13px;line-height:1.65;color:#575b70;margin:7px 0}
+.settings h3 {font-size:14px;margin-top:17px}
+.settings details {font-size:12px;color:#585e76;border-top:1px solid var(--edge);margin-top:16px;padding-top:13px;line-height:1.7}
+.settings summary {cursor:pointer;font-weight:600}
+.settings code {display:block;overflow-wrap:anywhere;margin:8px 0 6px}
+.tabs {background:#f1f2f6;padding:3px;border-radius:10px;gap:2px;margin:17px 0 12px}
+.tabs button {flex:1;color:#63687c;padding:0 7px;font-size:12.5px}
+.tabs button[aria-pressed=true] {background:white;color:var(--accent);box-shadow:0 1px 4px #29345f26}
+#sendTabs button[data-key=paste] {flex:1.45}
+.copyField {display:block;resize:vertical;width:100%;max-height:35dvh;min-height:4.6em;padding:10px 12px;border:1px solid #dce0ea;border-radius:9px;background:#f8f9fb;color:#333950;word-break:break-word;line-height:1.55;font-size:13px;scrollbar-width:thin}
+#settingsText {font-family:Consolas,'Malgun Gothic',monospace;font-size:12px}
+#desktopParams>div {display:grid;grid-template-columns:104px minmax(0,1fr) 35px;align-items:center;gap:5px;color:#50566c;font-size:12px}
+#desktopParams input {min-width:0;width:100%;height:28px;border:1px solid #dce0ea;padding-inline:6px;border-radius:5px;text-overflow:ellipsis;font:12px Consolas,'Malgun Gothic',monospace;background:#f8f9fb}
+#desktopParams button {color:var(--accent)}
+#desktopParams button svg {width:15px}
+#settingsTabs button {padding-inline:5px}
+#settingsTabs button:last-child {flex:1.45}
+.settings .copyActions {justify-content:space-between}
+.copyActions {margin-top:11px;flex-wrap:wrap}
+.copyActions svg,.shareLinks svg {width:16px}
+.feedback {display:block;min-height:18px;line-height:18px;font-size:12px;color:#167253;margin-top:5px}
+.feedback.problem {color:#ad3232}
+.prepared svg {flex:none;color:var(--accent)}
+.prepared strong {font-size:14px;flex:none}
+.disclose {padding-bottom:13px;border-bottom:1px solid var(--edge)}
+.requestField {display:block;padding-block:10px;border:1px solid #dce0ea;border-radius:9px;background:#f8f9fb}
+.requestField:focus-within {outline:2px solid #8566fd;outline-offset:1px}
+#requestText {padding-block:0;outline:none;border:0;border-radius:0;height:5lh;min-height:3lh}
+@media(min-height:750px) {
+  #requestText {field-sizing:content;height:auto;min-height:5lh;max-height:9lh}
+}
+.shareLinks {flex:1;justify-content:space-between}
+.shareLinks button {font-size:12px;padding:0 4px;color:#585e76}
+#setup {color:var(--accent)}
+@media(max-width:540px){
+  #settingsTabs button {padding-inline:3px;font-size:11.5px}
+  #desktopParams>div {grid-template-columns:88px minmax(0,1fr) 31px;font-size:11px}
+  .settings,#dialog:has(.handoff) #dialogBody {padding-inline:16px}
+  #connectionDialog .dialogTop,#dialog:has(.handoff) .dialogTop {padding:10px 10px 10px 16px}
+  .copyActions button {font-size:12px;padding-inline:10px}
+  .copyActions {gap:6px}
+  .handoff .copyActions .primary {width:100%;height:37px}
+  .handoff .copyActions:has(#copySheet:not([hidden])) .bordered {flex:1;min-width:0;padding-inline:4px}
+  .handoff:lang(en) .copyActions:has(#copySheet:not([hidden])) #copyImage {flex:1.3}
+  .tabs button {font-size:12px}
+  .scope b {max-width:32%}
+  #dialog:has(.handoff) .dialogButtons {padding-inline:13px;gap:10px}
+  .shareLinks {gap:4px}
+  .shareLinks button {padding:0 3px;gap:4px}
+  #dialog:has(.handoff) #confirm {font-size:12px;padding-inline:11px}
+}
+@media(max-width:375px) {
+  .handoff:lang(en) .copyActions .bordered svg {display:none}
+}
+@media(max-height:620px) {
+  #dialog:has(.handoff) .dialogButtons {padding-block:7px}
+  #connectionDialog .dialogTop {position:sticky;top:0;background:white;z-index:1}
+  .handoff .tabs {margin:9px 0}
+  .handoff .disclose {padding-bottom:8px}
+  .handoff :is(.disclose,.sendTip) {line-height:1.5;font-size:12px}
+  .requestField {padding-block:6px}
+  #requestText {height:3lh;line-height:1.35}
+}
+@media(max-height:520px) {
+  .handoff:has(#copySheet:not([hidden])) .sendTip {display:none}
+  .handoff .feedback {padding-bottom:5px}
+}
+
+.screenTitle {display:flex;align-items:center;gap:10px;margin:6px 0 10px}
+.screenTitle input {min-width:0;flex:1;padding:6px 9px;border-radius:6px;border:1px solid #c9cedd}
+.projectHeading {display:flex;justify-content:space-between;align-items:center;margin:21px 0 6px;color:#4c5166}
+.projectHeading button,.projectFoot button {height:30px;color:#6042d8;font-size:12px;padding:0 6px}
+#projectIntro {font-size:12px;color:#707487;line-height:1.6}
+#projects {display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.projectCard {border:1px solid #e0e2ed;border-radius:11px;overflow:hidden}
+.projectHead {display:flex;align-items:center;gap:10px;padding:12px 15px;cursor:pointer;background:#f8f9fd}
+.projectHead strong {flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;letter-spacing:-.3px}
+.projectHead>svg:first-child {color:#6b49df}
+.projectHead>svg:last-child {color:#676c81;width:15px}
+.projectHead small {color:#70758a;font-size:12px}
+.projectCard[open] .projectHead>svg:last-child {transform:rotate(180deg)}
+.projectScreens {padding-inline:8px;max-height:260px;overflow:auto;scrollbar-width:thin}
+.projectScreen {display:flex;gap:6px;align-items:center;padding-block:4px}
+.projectScreen+.projectScreen {border-top:1px solid #eff0f6}
+.resumeScene {min-width:0;flex:1;height:auto;gap:12px;justify-content:start;text-align:left;padding:7px}
+.resumeText {min-width:0;flex:1;display:grid;gap:3px}
+.resumeText :is(small,b) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resumeText small {color:#72758a;font-size:11px;font-weight:400}
+.continueText {color:#5c43cb;font-size:12px}
+.runSource {gap:5px;font-size:12px;color:#515a6e;border:1px solid #e5e6ed;margin-right:4px;height:31px}
+.runSource svg,.projectFoot svg {width:14px}
+.projectFoot {display:flex;border-top:1px solid #eff0f6;padding:5px 10px;align-items:center;gap:5px}
+.openTimeline {margin-left:auto}
+@media(max-width:590px) {
+ .projectHead {padding:10px;gap:6px}
+ .projectHead small {font-size:11px}
+ .projectScreens {padding-inline:4px}
+ .projectScreen,.resumeScene {gap:5px}
+ .projectScreen .thumbnail {width:38px;height:30px}
+ .resumeScene {padding:5px}
+ .resumeText b {font-size:12px}
+ .continueText {font-size:11px}
+ .runSource {padding:0 6px}
+ .runSource span {display:none}
+}
+@media(max-width:370px) {
+ .projectScreen .thumbnail {display:none}
+ .projectHead svg:first-child {display:none}
+}
+
+#quickStart {border:1px solid #e2ddf8;border-radius:11px;margin-top:15px;background:#f8f7ff}
+#quickStart summary {display:flex;align-items:center;gap:8px;color:#5842ad;padding:11px 14px;cursor:pointer;font-size:13px}
+#quickStart summary b {margin-right:auto}
+#quickStart summary svg {width:16px}
+#quickStart[open] summary>span:last-child {transform:rotate(180deg)}
+.firstGuide {margin:0 14px 8px}
+.firstGuide p {font-size:12.5px;line-height:1.65;color:#525976;margin:9px 0}
+.firstTabs {display:inline-flex;gap:4px;padding:3px;background:#edebf9;border-radius:8px;max-width:100%}
+.firstTabs button {height:26px;font-size:12px;padding-inline:11px;color:#585d74}
+.firstTabs button[aria-pressed=true] {background:white;color:var(--accent);box-shadow:0 1px 3px #35206720}
+.starterLine,.guideFoot {display:flex;gap:6px;align-items:center}
+#firstScreen,#promptFallback {font-size:13px;padding:7px 10px;border-radius:7px;flex:1;min-width:0;border:1px solid #cdc9ea}
+#promptFallback {width:100%;resize:vertical;margin-top:8px}
+#startCopy,#tryChat {font-size:12px;color:#5434c4;background:#ece6ff;border:1px solid #ded6fa}
+#startCopy:hover,#tryChat:hover {background:#e3dbff}
+#startCopy svg,#tryChat svg {width:15px}
+.guideFoot {margin-top:4px;color:#4f4097;font-size:12px;line-height:1.45}
+#skipGuide {margin-left:auto;font-size:11.5px;padding:0 5px;height:27px;color:#696c83}
+@media(max-width:520px) {
+ .starterLine {flex-direction:column;align-items:stretch}
+ .firstTabs button {padding-inline:8px}
+ #firstScreen {flex:auto}
+}

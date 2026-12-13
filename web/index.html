@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="dialogs.css">
+  <link rel="stylesheet" href="library.css">
+  <link rel="stylesheet" href="keys.css">
+  <title>시안 · Sian — 홈</title>
+</head>
+<body class="editing">
+  <header class="top">
+    <div class="brandGroup">
+      <h1><button id="home" title="시안 홈 · 다른 화면 열기" aria-label="시안 홈" aria-haspopup="dialog">
+        <img alt="" src="logo.svg" width="30" height="30"><span>시안</span>
+      </button></h1>
+      <span class="divider"></span>
+      <button class="switcher" id="project" aria-label="화면 열기" aria-haspopup="dialog">
+        <span class="sourceTitle"><strong id="projectName">화면 열기</strong><small id="projectOrigin"></small></span>
+        <span data-icon="down"></span>
+      </button>
+    </div>
+    <div class="modes" role="group" aria-label="화면 모드">
+      <button id="liveMode" data-icon="play" title="실제 앱 조작">실행</button>
+      <button id="editMode" data-icon="cursor" title="보이는 장면을 고정하고 배치 편집">편집</button>
+    </div>
+    <div class="actions">
+      <button id="connect" data-icon="link" title="AI 연결과 이 세션의 위치" aria-label="AI 연결"><span>AI 연결</span></button>
+      <button id="library" data-icon="library" title="시안 보관함" aria-label="시안 보관함"><span>보관함</span></button>
+      <button id="share" class="primary" data-icon="chat" title="이 시점을 버전으로 저장해요. 이 세션에 연결한 MCP에서 이 버전의 메모와 이미지를 읽을 수 있어요.">토론 준비</button>
+    </div>
+  </header>
+  <main id="main">
+    <section id="area" aria-label="미리보기">
+      <div class="tools">
+        <div class="toolGroup">
+          <button id="goBack" data-icon="back" title="이전 화면으로 · 기록이 없으면 첫 화면으로" aria-label="실행 화면 뒤로 가기"><span>뒤로</span></button>
+          <button id="undo" data-icon="undo" title="실행 취소 (Ctrl+Z)" aria-label="실행 취소" disabled></button>
+          <button id="redo" data-icon="redo" title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행" disabled></button>
+          <span class="divider"></span>
+          <button id="rebuild" data-icon="refresh" title="최신 코드로 다시 시작" aria-label="최신 코드로 다시 시작"><span>재시작</span></button>
+        </div>
+        <div class="deviceGroup">
+          <label class="device">
+            <span id="screenIcon" data-icon="desktop"></span>
+            <span id="screenName">데스크톱</span>
+            <span id="resolution">1280 × 800</span>
+            <span data-icon="down"></span>
+            <select id="size" aria-label="미리보기 화면 크기">
+              <option value="auto">창에 맞춤</option>
+              <option value="1440x900">데스크톱 · 1440 × 900</option>
+              <option value="1280x800" selected>노트북 · 1280 × 800</option>
+              <option value="768x1024">태블릿 · 768 × 1024</option>
+              <option value="390x844">모바일 · 390 × 844</option>
+              <option value="360x800">모바일 · 360 × 800</option>
+            </select>
+          </label>
+        </div>
+        <div class="toolGroup end">
+          <button id="saveMoment" data-icon="picture" title="지금 보이는 장면을 고정해 보관함에 초안으로 저장">장면 저장</button>
+          <button id="draw" data-icon="pencil" title="선과 도형 그리기" aria-label="그리기" aria-controls="drawingTools" aria-expanded="false"><span>그리기</span></button>
+          <button id="compare" data-icon="compare" title="원본 보기 (Space 키를 누르고 있는 동안)"><span>원본</span><span>보기</span></button>
+          <button id="panel" data-icon="panel" title="편집 패널 표시 / 숨기기" aria-label="편집 패널 표시 / 숨기기"></button>
+        </div>
+      </div>
+      <div id="drawingTools" role="group" aria-label="표시 도구" hidden>
+        <button data-tool="select" title="선택 도구" aria-label="선택 도구" data-icon="cursor"></button>
+        <span class="divider"></span>
+        <button data-tool="arrow" title="화살표" aria-label="화살표" data-icon="arrow"></button>
+        <button data-tool="line" title="직선" aria-label="직선" data-icon="line"></button>
+        <button data-tool="curve" title="곡선" aria-label="곡선" data-icon="curve"></button>
+        <button data-tool="pen" title="자유선" aria-label="자유선" data-icon="pen"></button>
+        <button data-tool="rect" title="사각형" aria-label="사각형" data-icon="rect"></button>
+        <button data-tool="ellipse" title="타원" aria-label="타원" data-icon="ellipse"></button>
+        <span class="divider"></span>
+        <input type="color" id="inkColor" value="#ed3853" title="선 색상" aria-label="선 색상">
+        <select id="inkWidth" title="선 굵기" aria-label="선 굵기">
+          <option value="2">2 px</option><option value="4" selected>4 px</option>
+          <option value="6">6 px</option><option value="10">10 px</option>
+        </select>
+        <button id="endDraw" data-icon="close" title="닫기" aria-label="닫기"></button>
+      </div>
+      <div id="resultBar" hidden>
+        <strong id="resultTarget"></strong><span>같은 화면까지 이동한 다음 저장하세요.</span>
+        <button id="cancelResult">취소</button>
+        <button id="saveResult" class="primary">반영본 저장</button>
+      </div>
+      <div id="workspace">
+        <div id="frameBox">
+          <iframe id="live" title="실행 화면" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer" tabindex="-1"></iframe>
+          <iframe id="copy" title="고정된 편집 화면" sandbox="allow-same-origin" tabindex="-1"></iframe>
+          <div id="layer" tabindex="0" role="group" aria-label="요소를 선택하고 드래그하거나 방향키로 옮기세요">
+            <canvas id="ink" hidden></canvas>
+            <div id="hover" hidden></div>
+            <div id="ghost" hidden></div>
+            <div id="selection" hidden>
+              <i data-side="nw"></i><i data-side="ne"></i><i data-side="sw"></i><i data-side="se"></i>
+              <output id="measure" hidden></output>
+            </div>
+            <i id="bend" title="곡률 조절" hidden></i>
+            <div id="pins"></div>
+          </div>
+        </div>
+        <div class="flag" id="flag" hidden>원본</div>
+      </div>
+      <footer>
+        <span id="sceneName">새 시안</span>
+        <button id="history" data-icon="history" title="이 시안의 버전 기록 열기" hidden><span>기록</span></button>
+        <span id="hint">요소를 끌어 옮기고 모서리로 크기를 조절하세요.</span>
+        <span id="zoom"></span>
+        <button id="help" data-icon="keyboard" aria-label="단축키와 조작법" aria-haspopup="dialog"><span>단축키</span></button>
+        <button id="peek" hidden data-icon="note" aria-controls="inspector"><span>메모</span></button>
+      </footer>
+    </section>
+    <aside id="inspector" aria-label="편집 패널">
+      <div class="panelTop">
+        <h2>배치 편집</h2>
+        <span id="status" data-state="ready" role="status">원본 유지</span>
+        <button id="closePanel" data-icon="close" title="편집 패널 닫기" aria-label="닫기"></button>
+      </div>
+      <div id="details" hidden>
+        <section class="item">
+          <div class="row">
+            <button class="name" id="hierarchy" popovertarget="layersMenu" aria-expanded="false" aria-label="요소 계층">
+              <span data-icon="layer"></span><span class="layerName"><small id="level"></small><strong id="selectedName"></strong></span><span data-icon="down"></span>
+            </button>
+            <section id="layersMenu" popover aria-label="요소 계층">
+              <header><h3>요소 계층</h3><label><input type="checkbox" id="showWrappers">겹친 그룹 표시</label></header>
+              <div id="layerList"></div>
+            </section>
+            <button id="up" data-icon="parent" aria-label="상위 요소 선택" title="상위 요소 선택 (Alt+↑)"><span>상위</span></button>
+            <button id="down" data-icon="child" aria-label="이전 요소 선택" title="이전 요소 선택" hidden><span>하위</span></button>
+          </div>
+          <div id="values">
+            <label>X<input id="x" type="number" step="1" aria-label="가로 위치"></label>
+            <label>Y<input id="y" type="number" step="1" aria-label="세로 위치"></label>
+            <label>W<input id="w" type="number" step="1" aria-label="너비" min="1"></label>
+            <label>H<input id="h" type="number" step="1" aria-label="높이" min="1"></label>
+          </div>
+          <div class="itemActions">
+          <button id="duplicate" data-icon="copy" title="선택한 요소 복제"><span>복제</span></button>
+          <button id="deleteMark" data-icon="trash" hidden>그림 삭제</button>
+          <button id="restore" data-icon="reset">이 요소만 원래대로</button>
+          </div>
+        </section>
+        <section class="memo">
+          <label for="note">메모</label>
+          <textarea id="note" placeholder="이 위치가 더 나을까요?" rows="3" maxlength="1500"></textarea>
+        </section>
+      </div>
+      <div id="empty">
+        <span data-icon="pointer"></span>
+        <h3>요소를 선택해 보세요</h3>
+        <p>버튼이나 카드를 직접 움직이고<br>그 자리에 메모를 남길 수 있어요.</p>
+      </div>
+      <section class="changes">
+        <div class="row"><h3>변경 사항 <b id="count">0</b></h3><button id="clear" disabled>모두 초기화</button></div>
+        <div id="entries"></div>
+        <p id="noChanges">옮긴 요소와 메모가 여기에 모여요.</p>
+      </section>
+      <div class="inspectorFoot" data-icon="saved">이 창에서만 바뀌어요. 원본 코드는 유지돼요.</div>
+    </aside>
+  </main>
+  <dialog id="sourceDialog" aria-labelledby="openHeading">
+    <div class="openHead">
+      <img src="logo.svg" alt="" width="30" height="30">
+      <div class="dialogIdentity">
+        <b id="brandName"></b>
+        <span id="sessionLabel"></span>
+      </div>
+      <button id="startConnect" data-icon="link" aria-label="AI 연결"><span>AI 연결</span></button>
+      <button id="startLibrary" data-icon="library"><span>보관함</span></button>
+      <button id="closeSource" data-icon="close" aria-label="닫기"></button>
+    </div>
+    <div class="openBody">
+      <h2 id="openHeading">어떤 화면을 열까요?</h2>
+      <p class="guide">서버를 켜 둔 채 로컬 주소를 붙여 넣거나 HTML 또는 .sian 파일을 선택하세요.</p>
+      <form id="sourceForm">
+        <label class="field"><span data-icon="globe"></span>
+          <input id="sourceInput" aria-label="로컬 웹 주소 또는 HTML 경로" maxlength="2048" placeholder="http://localhost:5173" spellcheck="false" autocomplete="off" required>
+        </label>
+        <button class="primary" type="submit">열기</button>
+        <button id="fileOpen" type="button" class="bordered" data-icon="folder"><span>파일 열기</span></button>
+        <input id="filePicker" type="file" accept=".htm,.html,.sian" hidden>
+      </form>
+      <p role="alert" id="sourceError" hidden></p>
+      <details id="sourceOptions">
+        <summary>프로젝트 선택 · 로컬 서버와 열린 탭 가져오기</summary>
+        <div class="targetFields">
+          <label for="targetProject">저장할 프로젝트</label>
+          <select id="targetProject" aria-label="저장할 프로젝트"></select>
+          <input id="newProject" maxlength="80" placeholder="새 프로젝트 이름" aria-label="새 프로젝트 이름" hidden>
+        </div>
+        <label class="screenTitle">화면 이름<input id="screenTitle" maxlength="80" placeholder="선택 사항 · 예) 주문 완료"></label>
+        <p>같은 서버 주소·포트나 같은 폴더의 HTML끼리 모아요. 프로젝트를 바꾸면 새 시안부터 적용돼요.</p>
+        <p>로그인·실시간 화면은 <b>시안 · 로컬 장면 복사</b> 확장으로 복사한 뒤 여기서 <b>Ctrl + V</b>로 붙여 넣으세요.</p>
+      </details>
+      <details id="quickStart">
+        <summary><span data-icon="chat"></span><b>AI와 시작하기</b><span data-icon="down"></span></summary>
+        <div class="firstGuide">
+          <div class="firstTabs" role="group" aria-label="사용할 AI">
+            <button data-start="local" aria-pressed="true">Codex · Work · CLI</button>
+            <button data-start="chat" aria-pressed="false">Chat</button>
+          </div>
+          <div id="startLocal">
+            <p>내 PC에서 앱을 실행할 수 있는 AI에게 부탁하세요. 아래 문구에는 시안의 실행 경로가 들어가요.</p>
+            <div class="starterLine">
+              <input id="firstScreen" maxlength="80" placeholder="로그인 오류가 뜬 상태" aria-label="AI에게 보여 달라고 할 화면">
+              <button id="startCopy" data-icon="copy">시작 문구 복사</button>
+            </div>
+            <textarea id="promptFallback" readonly rows="4" aria-label="시작 문구" hidden></textarea>
+          </div>
+          <div id="startChat" hidden>
+            <p>ChatGPT, Gemini, Claude와 대화 중이라면 화면을 열고 표시나 메모를 남겨 보세요. 토론 준비 → 한 장으로 복사를 눌러 대화에 붙여 넣으면 돼요.</p>
+            <button id="tryChat" data-icon="play">예제로 연습하기</button>
+          </div>
+          <div class="guideFoot"><span id="startStatus" role="status"></span><button id="skipGuide">접어 두기</button></div>
+        </div>
+      </details>
+      <div class="projectHeading">
+        <h3>내 프로젝트</h3>
+        <button id="createProject">＋ 새 프로젝트</button>
+      </div>
+      <p id="projectIntro">여러 화면과 버전을 한곳에 모아 이어서 작업해요. 파일 하나만 열어도 괜찮아요.</p>
+      <div id="projects"></div>
+      <div id="sourceGroups"></div>
+      <button class="sample" id="demo" data-source="demo">
+        <span class="sampleArt" aria-hidden="true">
+          <svg viewBox="0 0 92 58" width="92" height="58"><rect width="92" height="58" fill="#b8e1e0"/><circle cx="53" cy="24" r="14" fill="#fff2bd"/><path d="M0 33L19 17L44 34L92 21V58H0" fill="#6ea9a0"/><path fill="#37a4a7" d="M0 34h92v24H0z"/><path d="M0 20 14 31 34 45 56 58H0M46 42l25-11 21-4v21z" fill="#236256"/><path d="M66 33l2-18h6l2 18" fill="#fff"/><path d="M65 16l6-6 6 6zm2 7h8v4h-8z" fill="#cd583b"/><path d="M26 11l4 2 5-3m-19 6 3 1 3-2m19 26h9m6 8h12" stroke="#f8fcf7" stroke-width="1.5" fill="none"/></svg>
+        </span>
+        <span><b>여행 노트로 연습하기</b><small>예제 화면에서 버튼을 옮기고 메모를 남겨 보세요.</small></span>
+        <span data-icon="arrow"></span>
+      </button>
+    </div>
+    <div class="openFoot">
+      <span data-icon="lock">원본 파일은 그대로예요.</span>
+      <button id="startKeys" data-icon="keyboard" aria-haspopup="dialog">단축키와 조작법</button>
+      <label class="localeChoice" data-icon="globe">
+        <select id="language" aria-label="언어">
+          <option lang="ko" value="ko">한국어</option>
+          <option lang="en" value="en">English</option>
+        </select>
+      </label>
+    </div>
+  </dialog>
+  <dialog id="archive" aria-labelledby="archiveTitle">
+    <div class="dialogTop">
+      <button id="archiveBack" data-icon="back" aria-label="시안 목록으로" hidden></button>
+      <div class="dialogIdentity">
+        <h2 id="archiveTitle">시안 보관함</h2>
+        <span id="archiveSession"></span>
+      </div>
+      <button id="archiveClose" data-icon="close" aria-label="보관함 닫기"></button>
+    </div>
+    <section id="libraryView">
+      <button id="currentPin" hidden data-icon="chat"><span><small>현재 토론 대상</small><strong></strong></span><span data-icon="arrow"></span></button>
+      <label class="field" id="filterField"><span data-icon="search"></span>
+        <input type="search" id="archiveSearch" aria-label="시안 검색" placeholder="화면 이름, 경로, 시안 번호, 버전 이름 검색" autocomplete="off">
+      </label>
+      <div class="row archiveCounts">
+        <h3>최근 작업</h3><span id="rowCount"></span>
+        <button id="keptOnly" data-icon="bookmark" aria-pressed="false" title="계속 보관한 버전이 있는 시안만 보기" aria-label="계속 보관한 버전이 있는 시안만 보기" hidden><span>계속 보관</span><b></b></button>
+      </div>
+      <div id="sceneList"></div>
+      <div class="archiveFoot">
+      <details class="footnote" id="usage"><summary></summary>
+        <p>이 세션의 압축된 장면과 이미지 용량이에요. 공통 원본은 한 번만 계산해요. 백업과 임시 파일은 제외해 실제 디스크 사용량과 다를 수 있어요.</p>
+      </details>
+      <button id="cleanup" data-icon="history">자동 정리</button>
+      </div>
+    </section>
+    <section id="versionView" hidden>
+      <div id="versionRail">
+        <div id="screenFilter"><label for="filterScreen">화면</label><select id="filterScreen" aria-label="화면별 버전 보기"></select>
+          <button id="keptHistory" data-icon="bookmark" aria-pressed="false" title="계속 보관한 버전만 보기" aria-label="계속 보관한 버전만 보기"></button>
+        </div>
+        <nav id="versions" aria-label="버전 목록"></nav>
+      </div>
+      <div id="versionContent">
+        <div class="versionBar">
+          <div class="versionName">
+            <strong id="versionName"></strong>
+            <button id="rename" data-icon="pencil" aria-label="버전 이름 바꾸기" title="버전 이름 바꾸기"></button>
+            <button id="keepVersion" data-icon="bookmark" aria-pressed="false" aria-label="계속 보관"><span>계속 보관</span></button>
+            <button id="startResult" class="bordered" data-icon="refresh" title="최신 화면을 열어 이 버전과 비교">반영본 불러오기</button>
+            <button id="deleteVersion" data-icon="trash" aria-label="버전 삭제" title="이 버전만 삭제"></button>
+          </div>
+          <form id="renameForm" hidden>
+            <input id="versionLabel" aria-label="버전 이름" maxlength="80" autocomplete="off" placeholder="이름을 비우면 자동으로 붙여요">
+            <button type="submit" class="primary">저장</button>
+            <button type="button" id="cancelRename">취소</button>
+          </form>
+          <p id="versionMeta"></p>
+          <div id="versionLinks" hidden></div>
+        </div>
+        <div class="viewOptions">
+          <div class="tabs" id="viewChooser" role="group" aria-label="버전 화면">
+            <button data-view="original">원본</button>
+            <button data-view="draft">배치</button>
+            <button data-view="marked" aria-pressed="true">번호</button>
+          </div>
+          <label id="diffLabel">비교
+            <select id="compareFrom" aria-label="비교할 이전 버전"></select>
+          </label>
+        </div>
+        <div id="versionScroll">
+          <div id="pictures"></div>
+          <div id="versionNotes"></div>
+        </div>
+        <div id="versionActions">
+          <button id="branch" class="bordered" data-icon="reset" title="선택한 버전으로 돌아가 편집하기">여기서 편집</button>
+          <button id="changePin" class="bordered">토론 지정</button>
+          <button id="pinHelp" class="primary" data-icon="chat">전달 방법</button>
+          <span id="backupHelp" hidden>복원한 뒤 토론 준비를 누르세요.</span>
+        </div>
+      </div>
+    </section>
+    <p id="archiveMessage" role="status" hidden></p>
+  </dialog>
+  <dialog id="cleanupDialog" aria-labelledby="cleanupTitle">
+    <form id="cleanupForm">
+      <div class="dialogTop">
+        <h2 id="cleanupTitle">버전 자동 정리</h2><button type="button" id="closeCleanup" data-icon="close" aria-label="닫기"></button>
+      </div>
+      <div class="cleanupContent">
+        <strong id="cleanupSession"></strong>
+        <p>이 세션을 열 때 기간이 지난 버전을 지우고, 용량을 초과하면 오래된 버전부터 정리해요. 0은 해당 기준을 끕니다.</p>
+        <div class="limits">
+          <label>보관 기간 (일)<input id="expiryDays" type="number" inputmode="numeric" min="0" max="3650" required></label>
+          <label>용량 한도 (MB)<input id="maxSize" type="number" inputmode="numeric" min="0" max="1000000" required></label>
+        </div>
+        <p class="protectNote">초안과 복원용 사본, 장면별 최신·편집 기준 버전, 토론 중·계속 보관·반영 연결 버전, 최근 24시간 기록은 남겨요.</p>
+        <div class="cleanupPreview">
+          <strong id="cleanupSummary" role="status"></strong>
+          <p id="cleanupWarning" hidden>보호된 기록 때문에 한도를 초과해요. 필요한 경우 장면을 직접 관리하세요.</p>
+          <ul id="cleanupCandidates"></ul>
+        </div>
+        <p>압축된 장면과 이미지 기준이에요. 정리한 공간은 보관함에서 다시 쓰며 디스크 파일 크기는 바로 줄지 않을 수 있어요.</p>
+      </div>
+      <div class="dialogButtons">
+        <button id="cancelCleanup" type="button" class="bordered">취소</button>
+        <button id="applyCleanup" class="primary" type="submit" disabled>설정 저장</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="manage" aria-labelledby="manageTitle">
+    <div class="dialogTop"><h2 id="manageTitle"></h2><button id="closeManage" data-icon="close" aria-label="관리 닫기"></button></div>
+    <form id="manageForm">
+      <p id="manageInfo"></p>
+      <p id="manageUsage"></p>
+      <div class="row"><input id="manageName" maxlength="80" aria-label="이름" autocomplete="off" required><button type="submit" class="primary">이름 저장</button></div>
+      <button type="button" id="removeRecords" data-icon="trash"></button>
+    </form>
+  </dialog>
+  <dialog id="enlarged" aria-labelledby="imageTitle">
+    <div class="dialogTop">
+      <h2 id="imageTitle" aria-live="polite"></h2>
+      <div id="zoomVersions" role="group" aria-label="크게 볼 버전" hidden></div>
+      <span id="zoomHint" hidden>← → 버전 전환</span>
+      <button id="toggleZoom" class="bordered">실제 크기</button>
+      <button id="closeImage" data-icon="close" aria-label="이미지 닫기"></button>
+    </div>
+    <div id="zoomPane"><img id="zoomImage" alt=""></div>
+  </dialog>
+  <dialog id="connectionDialog" aria-labelledby="connectionTitle">
+    <div class="dialogTop">
+      <h2 id="connectionTitle">AI 연결</h2>
+      <button id="connectionClose" data-icon="close" aria-label="닫기"></button>
+    </div>
+    <section class="settings">
+      <div class="scope"><b id="connectionSession"></b><span id="connectionState"></span></div>
+      <p class="guide">시안이 채팅을 읽거나 먼저 전송하지 않아요. 토론 준비 후 AI에게 검토를 요청하세요.</p>
+      <div class="tabs" id="settingsTabs" role="group" aria-label="연결 설정 종류"></div>
+      <h3 id="settingsTitle"></h3>
+      <p id="settingsHelp" class="guide"></p>
+      <div id="desktopParams" hidden aria-label="STDIO 연결 값"></div>
+      <textarea id="settingsText" class="copyField" spellcheck="false" aria-label="이 세션의 AI 연결 설정" readonly></textarea>
+      <div class="copyActions">
+        <span id="settingsStatus" class="feedback" role="status"></span>
+        <button id="settingsCopy" class="primary">복사</button>
+      </div>
+      <details><summary>보관 위치와 읽기 권한</summary>
+        <code id="connectionDir"></code>
+        <p>로컬 MCP에는 토론 대상으로 지정한 버전의 메모와 화면만 보여요. 보관함에서 해제할 수 있어요. CLI는 이 PC에서 파일을 읽을 권한이 있는 도구에만 연결하세요.</p>
+      </details>
+    </section>
+  </dialog>
+  <dialog id="keys" aria-labelledby="keysTitle">
+    <div class="keysHead">
+      <span data-icon="keyboard"></span>
+      <h2 id="keysTitle">단축키와 조작법</h2>
+      <button id="keysClose" data-icon="close" aria-label="단축키 닫기"></button>
+    </div>
+    <div class="keyTools">
+      <label data-icon="search"><input type="search" id="keySearch" autocomplete="off" spellcheck="false" placeholder="동작 이름이나 키로 검색" aria-label="동작 이름이나 키로 검색"></label>
+      <button id="changedKeys" aria-pressed="false">변경한 키 <b>0</b></button>
+    </div>
+    <div class="keyBrowser">
+      <div id="keyGroups" role="group" aria-label="단축키 분류"></div>
+      <div id="keyList" tabindex="0" role="region" aria-label="동작 목록"></div>
+    </div>
+    <div class="keysFoot">
+      <button id="resetKeys" data-icon="reset">단축키 초기화</button>
+      <span id="keysStatus" role="status"></span>
+      <button id="keysDone" class="primary">완료</button>
+    </div>
+  </dialog>
+  <dialog id="keyEdit" aria-labelledby="keyTitle" aria-describedby="keyHint">
+    <div class="keysHead">
+      <h2 id="keyTitle"></h2>
+      <button id="keyClose" data-icon="close" aria-label="닫기"></button>
+    </div>
+    <div class="keyContent">
+      <p id="keyHint"></p>
+      <div id="keyPicker">
+        <div id="keyPreview" tabindex="-1" class="keyCaps" aria-live="polite"></div>
+        <div id="keyOptions" role="group" aria-label="키 조합 선택">
+          <button aria-pressed="false">Ctrl</button>
+          <button aria-pressed="false">Alt</button>
+          <button aria-pressed="false">Shift</button>
+          <select id="keyBase" aria-label="기본 키"></select>
+        </div>
+        <p id="keyIssue" role="alert"></p>
+      </div>
+    </div>
+    <div class="keysFoot">
+      <button id="keyDefault" data-icon="reset">기본값</button>
+      <button id="keyCancel" class="bordered">취소</button>
+      <button id="keyApply" class="primary">저장</button>
+    </div>
+  </dialog>
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <div class="dialogTop"><h2 id="dialogTitle"></h2><button data-icon="close" id="dismiss" aria-label="닫기"></button></div>
+    <div id="dialogBody"></div>
+    <div class="dialogButtons"><button id="cancel">취소</button><button id="confirm" class="primary">확인</button></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <div id="loading"><img src="logo.svg" width="36" height="36" alt=""><span id="progress">프로젝트를 준비하고 있어요</span></div>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

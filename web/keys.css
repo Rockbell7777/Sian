@@ -1,0 +1,113 @@
+/* Command reference and shortcut recorder */
+#keys,#keyEdit {border:1px solid #e4e3ee;max-width:none;max-height:calc(100dvh - 32px);overflow:hidden}
+#keys[open],#keyEdit[open] {display:flex;flex-direction:column}
+#keys {width:min(760px,100vw - 32px);height:min(670px,100dvh - 48px)}
+#keys :is(button,input,select),#keyEdit :is(button,select) {letter-spacing:-.28px}
+.keysHead,.keysFoot,.keyTools,.keyTools label,.keyBrowser,.keyCaps,#keyOptions {display:flex;align-items:center;gap:10px}
+.keysHead {flex:none;padding:20px 20px 0 24px}
+.keysHead>span {display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--accent);background:var(--tint)}
+.keysHead>span svg {width:22px;height:22px}
+.keysHead h2 {margin-right:auto;font-size:19px;letter-spacing:-.7px}
+.keysHead button {color:#585e71}
+.keyTools {padding:17px 24px 18px;border-bottom:1px solid var(--edge)}
+.keyTools label {flex:1;min-width:0;gap:8px;padding:0 12px;height:39px;border:1px solid #dcdfe8;border-radius:9px;color:#737a90}
+.keyTools label:focus-within {border-color:#8d73eb;box-shadow:0 0 0 3px #7144ec10;color:var(--accent)}
+#keySearch {appearance:none;min-width:0;width:100%;height:100%;font-size:13px;background:transparent;border:none;outline:0;padding:0;color:#24263a}
+#keySearch::placeholder {color:#777e92}
+#changedKeys {color:#555a70;border:1px solid var(--edge);height:39px;gap:8px;border-radius:9px;padding-inline:13px}
+#changedKeys b {background:#f1f2f6;color:#525b73;font-size:11.5px;min-width:20px;line-height:20px;border-radius:6px}
+#changedKeys[aria-pressed=true] {color:#5936ce;border-color:#cfbfff;background:#f7f5ff}
+#changedKeys[aria-pressed=true] b,#changedKeys.hasEdits b {background:#eae4ff;color:#583bc4}
+.keyBrowser {min-height:0;flex:1;align-items:stretch;gap:0}
+#keyGroups {padding:15px 12px;flex:0 0 158px;background:#f9f9fc;border-right:1px solid #e9eaf0;overflow:auto;scrollbar-width:thin}
+#keyGroups button {color:#535a6e;gap:10px;display:flex;width:100%;height:39px;justify-content:flex-start;padding-inline:12px;margin-bottom:4px;border-radius:9px}
+#keyGroups svg {width:16px;height:16px}
+#keyGroups button[aria-pressed=true] {background:#ebe6ff;color:#5633cf}
+#keyList {flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d1d3e1 transparent;scroll-padding:8px;padding:0 16px 18px}
+#keyList:focus-visible {outline:2px solid #a490ed;outline-offset:-2px}
+#keyList section+section {margin-top:7px}
+#keyList h3 {position:sticky;top:0;z-index:1;padding:16px 10px 9px;color:#656b80;font-size:12px;font-weight:700;background:white;border-bottom:1px solid #e8e8f0}
+.keyRow {display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:50px;text-align:left;padding:11px 10px;color:#262c40;font-size:13.5px;letter-spacing:-.3px}
+.keyRow+.keyRow {border-top:1px solid #eff0f6;border-radius:0}
+.keyRow>span:first-child {margin-right:auto;font-weight:600;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.keyRow small {display:block;margin-top:2px;color:#626a7e;font-size:12px;font-weight:400;line-height:1.5}
+.keyRow>svg {height:14px;width:14px;color:#a1a5b8}
+#keyList button.keyRow:is(:hover,:focus-visible) {background:#f6f4ff;border-radius:7px;border-color:transparent}
+#keyList button.keyRow:is(:hover,:focus-visible) svg,.keyRow.modified svg {color:var(--accent)}
+.keyCaps {gap:5px;flex-shrink:0}
+.keyCaps i {font:12px 'Segoe UI',sans-serif;color:#858a9d}
+.keyCaps kbd {display:inline-grid;place-items:center;min-width:27px;min-height:25px;padding:3px 7px;border:1px solid #dadde7;background:#fafbfe;box-shadow:0 1px 0 #d8dce6;border-radius:6px;color:#42495e;font:600 12px/1.25 'Segoe UI','Malgun Gothic',sans-serif;letter-spacing:0;white-space:nowrap}
+.keyRow.modified kbd,.keyRow:is(:hover,:focus-visible) kbd {color:#5832ce;background:#f3efff;border-color:#d3c7ff;box-shadow:0 1px 0 #d1c3ff}
+.fixedKey>span+span {color:#525a75;font-size:12.5px;text-align:right;flex:none;max-width:44%}
+.noKeys {height:100%;display:flex;gap:9px;flex-direction:column;justify-content:center;align-items:center;color:#4e5568;font-size:14px}
+.noKeys svg {width:29px;height:29px;color:#9095ac}
+.noKeys button {color:var(--accent)}
+.keysFoot {flex:none;border-top:1px solid var(--edge);justify-content:flex-end;padding:13px 24px 14px;gap:8px}
+.keysFoot .primary {min-width:68px}
+#keysStatus {flex:1;font-size:12px;color:#656b80;text-align:right;margin-right:8px}
+#resetKeys,#keyDefault {font-size:12.5px;padding:0 5px;margin-right:auto}
+#resetKeys:enabled,#keyDefault:enabled {color:#535a73}
+#resetKeys svg,#keyDefault svg {width:16px;height:16px}
+#keyEdit {width:min(408px,100vw - 24px)}
+#keyEdit::backdrop {background:#181c3545;backdrop-filter:blur(1.5px)}
+#keyEdit .keysHead {padding-top:15px}
+#keyEdit h2 {font-size:17px}
+.keyContent {min-height:0;overflow:auto;padding:6px 24px 18px;font-size:13px;color:#5e647a;line-height:1.6}
+#keyPreview {justify-content:center;min-height:86px;border-radius:12px;border:1px solid #e2defa;background:#f7f6ff;margin:17px 0 12px;outline:0;gap:9px}
+#keyPreview kbd {min-width:41px;min-height:38px;font-size:16px;background:white;color:#5533cb;border-color:#d4cbfb;box-shadow:0 2px 0 #d6ccff;padding-inline:12px;border-radius:8px}
+#keyPreview.invalid {background:#fff7f6;border-color:#f4cfcb}
+#keyPreview.invalid kbd {color:#a93d37;border-color:#efc9c4;box-shadow:0 2px 0 #ecd4d3}
+#keyOptions>* {flex:1;min-width:0;border:1px solid #dce0ea;border-radius:8px;height:38px}
+#keyOptions [aria-pressed=true] {color:#5733ce;background:var(--tint);border-color:#b6a4ff}
+#keyBase {background:#fff;padding-inline:8px;flex:1.25}
+#keyIssue {font-size:12.5px;color:#ad352e;margin-top:10px}
+#keyIssue:empty {display:none}
+@media(max-width:660px) {
+  #keys,#keyEdit {max-height:calc(100dvh - 16px);border-radius:14px}
+  #keys {width:calc(100vw - 16px);height:min(735px,100dvh - 16px)}
+  .keysHead,#keyEdit .keysHead {padding:12px 10px 0 15px;gap:8px}
+  .keysHead>span {height:30px;width:30px;border-radius:8px}
+  .keysHead h2 {font-size:17px}
+  .keyTools {padding:11px 14px 7px;border:none;gap:7px}
+  #changedKeys {font-size:12px;gap:5px;padding-inline:8px}
+  .keyTools label {gap:6px;padding-inline:9px}
+  #keySearch {font-size:12px}
+  .keyBrowser {flex-direction:column}
+  #keyGroups {padding:0 12px;flex:none;border:none;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;align-items:center;background:white;gap:2px;min-height:41px}
+  #keyGroups button {height:40px;padding:0 5px;font-size:12px;justify-content:center;width:auto;border-radius:0;margin:0}
+  #keyGroups button[aria-pressed=true] {background:white;box-shadow:inset 0 -2px var(--accent)}
+  #keyGroups svg {display:none}
+  #keyList {padding:0 9px 10px}
+  #keyList h3 {padding:12px 6px 8px}
+  .keyRow {padding:11px 6px;gap:7px;font-size:13px}
+  .keyRow small {font-size:11.5px}
+  .keyRow>svg {width:12px;height:12px}
+  .keyCaps {gap:4px}
+  .keyCaps kbd {font-size:11.5px;padding-inline:5px;min-width:22px;min-height:23px}
+  .keysFoot {padding:10px 14px;gap:6px;justify-content:space-between}
+  #keysStatus.hint {display:none}
+  .keysFoot button {height:38px}
+  .keysFoot .primary {min-width:54px;padding-inline:12px}
+  #keysStatus {font-size:11.5px;margin-right:3px;line-height:1.3}
+  #resetKeys,#keyDefault {padding-inline:6px;font-size:12px;gap:4px;flex-shrink:0}
+  .keyContent {padding:6px 16px 16px}
+  #keyOptions {gap:5px}
+  #keyBase {padding-inline:3px}
+}
+@media(max-width:365px) {
+  #keyGroups {padding-inline:7px}
+  #keyGroups button {padding:0 3px;font-size:11.5px}
+  .keyRow>svg {display:none}
+  .keyTools {padding-inline:10px}
+  .keyTools label {padding-inline:6px;gap:4px}
+  .keyTools svg {width:14px}
+  #keySearch {font-size:11.5px}
+  #keyPreview kbd {font-size:14px;min-width:32px;padding-inline:8px}
+  #keyPreview {gap:6px}
+}
+@media(max-height:530px) {
+  .keysHead {padding-top:7px}
+  .keyTools {padding-block:6px 4px}
+  .keysFoot {padding-block:7px}
+  #keyPreview {min-height:64px;margin-block:10px}
+}
