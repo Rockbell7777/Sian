@@ -27,9 +27,19 @@ export async function captureDocument(doc=document,{external=false}={}) {
 
   function freezeAnimations(doc) {
     const active = new Map()
+    const pseudo = new Map()
     for (const a of doc.getAnimations()) {
       const node = a.effect?.target
-      if (!node || a.effect.pseudoElement || !a.effect.getKeyframes) continue
+      if (!node || !a.effect.getKeyframes) continue
+      if (a.effect.pseudoElement) {
+        const part=a.effect.pseudoElement
+        if (part==='::before' || part==='::after') {
+          const props=pseudo.get(node)??new Set()
+          props.add(part)
+          pseudo.set(node,props)
+        }
+        continue
+      }
       // A short entrance may still be on its first translucent frame. The
       // passive copy has animations disabled, so let its open styles settle
       // without seeking the live animation or advancing the rest of the game.
@@ -52,7 +62,7 @@ export async function captureDocument(doc=document,{external=false}={}) {
       }
       active.set(node, props)
     }
-    return active
+    return {active,pseudo}
   }
 
   // Gather all visible state synchronously before waiting for image/font conversions.
@@ -63,7 +73,9 @@ export async function captureDocument(doc=document,{external=false}={}) {
   const root = doc.documentElement.cloneNode(true)
   const from = doc.querySelectorAll('*')
   const to = [root, ...root.querySelectorAll('*')]
-  const animated = freezeAnimations(doc)
+  const {active:animated,pseudo} = freezeAnimations(doc)
+  const pseudoStyles=[]
+  let svgLayers=0
   const scroll = []
   const dialogs = []
   const assets = new Map()
@@ -182,7 +194,22 @@ export async function captureDocument(doc=document,{external=false}={}) {
         dst.setAttribute('data-sian-canvas',src.toDataURL('image/png'))
       } catch { warnings.push('캔버스 일부를 복사하지 못했어요.') }
     }
-    if (animated.has(src)) for (const [key,v] of animated.get(src)) dst.style.setProperty(key, v, 'important')
+    if (animated.has(src)) {
+      const properties=animated.get(src)
+      for (const [key,v] of properties) dst.style.setProperty(key, v, 'important')
+      // Chromium rasterizes animated SVG parts on separate layers. Keep their
+      // sampling when motion stops, with a cap for heavily animated documents.
+      if (src.ownerSVGElement && properties.has('transform') && svgLayers++<24 && win.getComputedStyle(src).willChange==='auto') {
+        dst.style.setProperty('will-change','transform','important')
+      }
+    }
+    for (const part of pseudo.get(src)??[]) {
+      // Only computed numeric values, never arbitrary keyframe declarations.
+      const {transform,opacity}=win.getComputedStyle(src,part)
+      if (/^(none|matrix(3d)?\([0-9eE., +\-]+\))$/.test(transform) && /^[0-9.eE+\-]+$/.test(opacity)) {
+        pseudoStyles.push('[data-sian="'+i+'"]'+part+'{transform:'+transform+'!important;opacity:'+opacity+'!important}')
+      }
+    }
     const inline = dst.getAttribute('style')
     if (inline?.includes('url(')) dst.setAttribute('style',rewrite(inline))
   }
@@ -200,6 +227,7 @@ export async function captureDocument(doc=document,{external=false}={}) {
   head.prepend(csp)
   const stop = doc.createElement('style')
   stop.textContent = '*,*::before,*::after,*::backdrop{transition:none!important;animation:none!important;scroll-behavior:auto!important;scroll-snap-type:none!important;overflow-anchor:none!important;caret-color:transparent!important}'
+  stop.textContent+=pseudoStyles.join('')
   head.append(stop)
   let html = '<!doctype html>' + root.outerHTML
   await Promise.all([...assets].map(async ([url, info]) => {

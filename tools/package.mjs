@@ -51,13 +51,13 @@ bundle(stem+'.zip','windows',[exeName,...docs,noticeName].map(name=>[name,join(f
 // Standalone Windows uses the host user's normal library and web session.
 const manifest={
   manifest_version:'0.3',name:'sian',display_name:brand.latin+' · '+brand.name,
-  version,description:'Discuss the selected Sian layout and notes from the default web session. Local Windows x64, read only.',
+  version,description:'Read the selected Sian design or comparison and its notes from the default web session. Local Windows x64, read only.',
   author:{name:brand.latin+' contributors'},
   server:{type:'binary',entry_point:'server/'+exeName,
     mcp_config:{command:'${__dirname}/server/'+exeName,args:['mcp','--session','web']}},
   tools:[
-    {name:'sian_review',description:'Read changes and notes from the selected version.'},
-    {name:'sian_image',description:'Read one original, draft or annotated PNG from that version.'}
+    {name:'sian_review',description:'Read the selected design versions, changes and notes.'},
+    {name:'sian_image',description:'Read an original, draft or annotated PNG for a selected design version.'}
   ],
   compatibility:{platforms:['win32']}
 }

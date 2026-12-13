@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.IO.Pipes;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -16,6 +17,88 @@ internal static class Launcher {
     [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
     [DllImport("kernel32.dll")] static extern uint GetConsoleProcessList([Out] uint[] processes, uint length);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int command);
+    // When a coding assistant captures stdout, the long-lived editor must not
+    // inherit ANY of the caller's pipes. .NET Framework Process.Start may pass
+    // extra copies even with all three standard streams redirected. Restrict
+    // this launch to three fresh pipes and relay the short JSON reply.
+    private static class WindowReply {
+        [StructLayout(LayoutKind.Sequential)]
+        struct StartupInfoEx {
+            public int cb;
+            public IntPtr reserved, desktop, title;
+            public int x, y, width, height, columns, rows, fill, flags;
+            public short show, reservedBytes;
+            public IntPtr reservedData, input, output, error, attributes;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        struct ProcessInfo {
+            public IntPtr process, thread;
+            public int pid, tid;
+        }
+        [DllImport("kernel32.dll", SetLastError=true)]
+        static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr bytes);
+        [DllImport("kernel32.dll", SetLastError=true)]
+        static extern bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr key, IntPtr values, IntPtr bytes, IntPtr old, IntPtr length);
+        [DllImport("kernel32.dll")] static extern void DeleteProcThreadAttributeList(IntPtr list);
+        [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)]
+        static extern bool CreateProcessW(string file, StringBuilder command, IntPtr processAttrs, IntPtr threadAttrs,
+            bool inherit, int flags, IntPtr environment, string directory, ref StartupInfoEx startup, out ProcessInfo child);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+        [DllImport("kernel32.dll", SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle, uint timeout);
+        [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle, out int code);
+
+        private static IntPtr Start(string file, string arguments, StartupInfoEx info) {
+            const int HANDLE_LIST = 0x20002, EXTENDED_STARTUPINFO_PRESENT = 0x80000, CREATE_NO_WINDOW = 0x8000000;
+            var size = IntPtr.Zero;
+            InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
+            if (size == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+            var bytes = new IntPtr(IntPtr.Size * 3);
+            var values = Marshal.AllocHGlobal(bytes);
+            var initialized = false;
+            try {
+                Marshal.Copy(new IntPtr[] { info.input, info.output, info.error }, 0, values, 3);
+                info.attributes = Marshal.AllocHGlobal(size);
+                initialized = InitializeProcThreadAttributeList(info.attributes, 1, 0, ref size);
+                if (!initialized || !UpdateProcThreadAttribute(info.attributes, 0, new IntPtr(HANDLE_LIST), values, bytes, IntPtr.Zero, IntPtr.Zero))
+                    throw new System.ComponentModel.Win32Exception();
+                ProcessInfo child;
+                var cmd = new StringBuilder(Quote(file) + " " + arguments);
+                if (!CreateProcessW(file, cmd, IntPtr.Zero, IntPtr.Zero, true, CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT,
+                    IntPtr.Zero, null, ref info, out child)) throw new System.ComponentModel.Win32Exception();
+                CloseHandle(child.thread);
+                return child.process;
+            } finally {
+                if (initialized) DeleteProcThreadAttributeList(info.attributes);
+                Marshal.FreeHGlobal(info.attributes);
+                Marshal.FreeHGlobal(values);
+            }
+        }
+        internal static int Run(string file, string arguments) {
+            const int STARTF_USESTDHANDLES = 0x100;
+            using (var input = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.Inheritable))
+            using (var output = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.Inheritable))
+            using (var errors = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.Inheritable)) {
+                var process = Start(file, arguments, new StartupInfoEx {
+                    cb = Marshal.SizeOf(typeof(StartupInfoEx)), flags = STARTF_USESTDHANDLES,
+                    input = input.ClientSafePipeHandle.DangerousGetHandle(), output = output.ClientSafePipeHandle.DangerousGetHandle(),
+                    error = errors.ClientSafePipeHandle.DangerousGetHandle()
+                });
+                try {
+                    input.DisposeLocalCopyOfClientHandle();
+                    output.DisposeLocalCopyOfClientHandle();
+                    errors.DisposeLocalCopyOfClientHandle();
+                    input.Close();
+                    var stdout = output.CopyToAsync(Console.OpenStandardOutput());
+                    var stderr = errors.CopyToAsync(Console.OpenStandardError());
+                    int code;
+                    if (WaitForSingleObject(process, uint.MaxValue) != 0 || !GetExitCodeProcess(process, out code))
+                        throw new System.ComponentModel.Win32Exception();
+                    Task.WaitAll(stdout, stderr);
+                    return code;
+                } finally { CloseHandle(process); }
+            }
+        }
+    }
     private static string Quote(string argument) {
         var s = new StringBuilder("\"");
         int slashes = 0;
@@ -109,14 +192,17 @@ internal static class Launcher {
         string root = Runtime();
         var input = new StringBuilder(Quote(Path.Combine(root, "review.mjs")));
         foreach (string arg in args) input.Append(' ').Append(Quote(arg));
-        var start = new ProcessStartInfo(Path.Combine(root, "node.exe"), input.ToString()) {
+        // Only this launcher process and its child see the runtime settings.
+        Environment.SetEnvironmentVariable("SIAN_EXE", Assembly.GetExecutingAssembly().Location);
+        Environment.SetEnvironmentVariable("NODE_OPTIONS", null);
+        Environment.SetEnvironmentVariable("NODE_PATH", null);
+        string node = Path.Combine(root, "node.exe");
+        if (open && !desktop && Array.IndexOf(args, "--json") >= 0)
+            return WindowReply.Run(node, input.ToString());
+        var start = new ProcessStartInfo(node, input.ToString()) {
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
         };
-        start.EnvironmentVariables["SIAN_EXE"] = Assembly.GetExecutingAssembly().Location;
-        // The embedded runtime is self contained. It needs no global Node hooks.
-        start.EnvironmentVariables.Remove("NODE_OPTIONS");
-        start.EnvironmentVariables.Remove("NODE_PATH");
         using (var child = Process.Start(start)) {
             if (args.Length > 0 && args[0] == "mcp") {
                 Task.Run(() => Feed(child));
@@ -142,7 +228,7 @@ internal static class Launcher {
 
     [STAThread]
     public static int Main(string[] args) {
-        bool open = args.Length == 0 || args[0] == "open" || args[0].EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+        bool open = args.Length == 0 || args[0] == "open" || args[0] == "compare" || args[0].EndsWith(".html", StringComparison.OrdinalIgnoreCase)
             || args[0].EndsWith(".htm", StringComparison.OrdinalIgnoreCase) || args[0].EndsWith(".sian", StringComparison.OrdinalIgnoreCase);
         IntPtr console = GetConsoleWindow();
         bool desktop = open && !Console.IsOutputRedirected && !Console.IsErrorRedirected &&

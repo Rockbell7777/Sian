@@ -84,3 +84,45 @@ await withBrowser('story',async({launch,step,save,savePng,store})=>{
   await save('05-diff')
   step('two edits in one scene, moved across the hero boundary, compare both revisions')
 })
+
+// Matching real screenshots for the two READMEs. Duplicate a button from
+// the hero and try a second entry point beside the day selector.
+for (const language of ['ko','en']) {
+  await withBrowser('readme-'+language,async({launch,save,store,step})=>{
+    store.setLanguage(language)
+    const {loc,page,click,ready,point,drag,saved,frame}=await launch({startProject:'demo'})
+    await ready()
+    const add=await point('#add')
+    await page.mouse.click(add.x,add.y)
+    await page.keyboard.press('Control+d')
+    const [copy]=(await saved()).edits
+    assert.ok(copy.copyOf)
+    const handle='[data-sian="'+copy.id+'"]'
+    const at=await point(handle)
+    const target=await frame.locator('#route .tabs').evaluate(el=>{
+      const tabs=el.getBoundingClientRect(),btn=document.querySelector('#add').getBoundingClientRect()
+      return {x:tabs.left-btn.width-22,y:tabs.top+(tabs.height-btn.height)/2}
+    })
+    await drag(at,target.x-at.left,target.y-at.top)
+    await loc('note').fill(language==='ko'?'날짜를 고른 자리에서도 일정을 추가할 수 있게 하면 어때요?':'Could we add a stop right next to the day picker, too?')
+    await loc('note').blur()
+    await saved()
+    await click('draw')
+    await page.locator('[data-tool="arrow"]').click()
+    const dest=await point(handle)
+    await page.mouse.move(add.x+138*add.scale,add.y+24*add.scale)
+    await page.mouse.down()
+    await page.mouse.move(dest.x-10*add.scale,dest.y-36*add.scale,{steps:10})
+    await page.mouse.up()
+    await loc('note').fill(language==='ko'?'위쪽 버튼도 남겨서 두 위치를 비교해 주세요.':'Keep the first button so we can compare both positions.')
+    await loc('note').blur()
+    const actions=(await saved()).edits
+    assert.equal(actions.length,2)
+    assert.equal(actions[1].drawing.kind,'arrow')
+    await click('endDraw')
+    await page.locator('#entries button').first().click()
+    await page.mouse.move(30,25)
+    await save('editor-'+language)
+    step('copy the original control, drag, annotate and point to its new position in '+language)
+  })
+}

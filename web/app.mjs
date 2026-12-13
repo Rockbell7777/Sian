@@ -11,6 +11,9 @@ import {createLibrary} from './library.mjs'
 import {createKeys} from './keys.mjs'
 import {actions,defaults,commandFor,modifierKey,matchesGesture,keyText} from './keymap.mjs'
 import {layerPicker} from './layers.mjs'
+import {appearanceInspector} from './inspector.mjs'
+import {pushPlan} from './push.mjs'
+import {createComparisons} from './comparisons.mjs'
 import { scene, rect, targetAt, placePin, ghostStyle } from './scene.mjs'
 import { clamp, round, move, resize, differs, dimensions, summary } from './geometry.mjs'
 import {scrollTarget,scrollBy,scrollView,wheelDelta,visibleInScene,scrollbarAt} from './scroll.mjs'
@@ -26,9 +29,9 @@ const titleOf = key => key==='demo' ? t('여행 노트') : config.catalog.find(i
   (draft?.project===key && draft.snapshot.source?.title) ||
   (key.startsWith('file-')?t('저장한 HTML'):key.startsWith('url-')?t('저장한 웹 화면'):key)
 const px = n => n+'px'
-let chooser,openLibrary
+let chooser,openLibrary,comparisons
 let config, liveProject, liveSource, draft, board, selected, trail = []
-let liveTrack={},pendingResult
+let liveTrack={},pendingResult,opening
 let editing = true, comparing = false, heldKey = null, busy = false
 let scale = 1, drag, viewport, folded = small.matches, toastTimer
 let originalView,scrollFrame,drawing,clipboard
@@ -110,9 +113,14 @@ function persist() {
     const {id,project,width,height,snapshot,revision,edits,view} = draft
     try {
       const meta = await window.sian('save',{id,project,width,height,snapshot:id?undefined:snapshot,revision,edits,view:view??null,
-        track:id?undefined:draft.track,reuseUntouched:!id && draft.reuseUntouched})
+        track:id?undefined:draft.track,reuseUntouched:!id && draft.reuseUntouched,preserveConflict:!!id})
       Object.assign(draft,meta)
-      if (!id && project===liveProject && !draft.track?.resultOf) liveTrack={}
+      if (meta.conflictCopy) {
+        if (liveSource?.sceneId===id) rememberLive(draft)
+        identifyDraft(draft)
+        toast(t('다른 창에서 같은 화면을 편집해 이 작업은 별도 초안으로 저장했어요.')+' '+draft.screen,7500)
+      }
+      if (!id && project===liveProject && !draft.track?.resultOf) rememberLive(draft)
       stored = rev
       if (dirty === stored) status(t('저장됨'),'saved')
       sceneName()
@@ -136,13 +144,24 @@ async function flush() {
   await persist()
   if (dirty !== stored) await persist()
 }
+async function trackOpening(promise) {
+  opening=promise
+  try { await promise }
+  finally { opening=null }
+}
 window.flushSian=async()=>{
   if (drag) endDrag()
   document.activeElement?.blur()
+  // A request in an existing window can still be capturing a new page.
+  // Its first save precedes the dirty counter used for subsequent edits.
+  if (opening) await opening
+  await comparisons?.commit()
   await flush()
 }
 window.addEventListener('beforeunload', e=>{
-  if (dirty !== stored) { persist().catch(error); e.preventDefault(); e.returnValue = true }
+  if (dirty !== stored) persist().catch(error)
+  if (comparisons?.pending()) comparisons.commit().catch(error)
+  if (opening || dirty !== stored || comparisons?.pending()) { e.preventDefault(); e.returnValue = true }
 })
 
 document.addEventListener('visibilitychange',()=>{
@@ -205,7 +224,7 @@ function fit() {
 new ResizeObserver(()=>{
   fit()
   const active=document.activeElement
-  if (small.matches && !folded && active?.matches('#note, #values input')) {
+  if (small.matches && !folded && active?.matches('#note, #values input, #appearance :is(input,select,textarea)')) {
     active.scrollIntoView({block:'nearest'})
   }
 }).observe(workspace)
@@ -216,7 +235,8 @@ function panel() {
   body.classList.toggle('folded',folded)
   pressed($('panel'),!folded)
   $('peek').hidden = !(folded && editing && !comparing && (selected || edits().length))
-  $('peek').querySelector('span').textContent=selected ? t('메모') : t('변경 목록')
+  const action=selected?.isDrawing?t('메모'):en?'Edit & note':'편집·메모'
+  $('peek').querySelector('span').textContent=selected?action:t('변경 목록')
   $('hint').hidden=small.matches && !!(selected || edits().length || comparing)
   $('hint').textContent=drawing && editing ? t('끌어서 그리기  ·  Shift로 각도나 비율 고정  ·  Esc로 선택 도구') : small.matches ?
     (editing ? t('요소를 눌러 끌어보세요') : t('원하는 장면에서 편집을 누르세요')) :
@@ -253,13 +273,17 @@ function identify(project,entry,title,screen) {
 }
 function identifyDraft(item) {
   identify(item.project,item.snapshot.source,item.projectTitle,item.screen || item.track?.screen)
+  if (item.comparisonId) {
+    $('projectName').textContent=item.screen
+    $('projectOrigin').textContent=item.comparisonTitle
+  }
 }
 async function waitForApp() {await window.sian('ready')}
 
 async function launch(key, toEdit=true,track={}) {
   if (!key) throw new Error(t('불러올 웹 프로젝트가 없습니다.'))
   const wasFolded=folded
-  liveSource=await window.sian('project',key)
+  liveSource=await window.sian('project',{key,track})
   liveProject=key
   liveTrack=track
   liveSource.projectTitle=track.newTitle || track.projectTitle || liveSource.projectTitle
@@ -322,16 +346,27 @@ function clearDraft() {
   $('measure').hidden=true
   status(t('원본 유지'))
 }
+function continuation(row) {
+  return {projectRef:row.id,projectKey:row.projectKey,projectTitle:row.projectTitle,continuing:true}
+}
+function rememberLive(data) {
+  liveSource.sceneId=data.id
+  liveTrack=continuation(data)
+}
+function sourceTrack() {
+  if (!draft?.id || draft.id===liveSource?.sceneId) return liveTrack
+  return continuation(draft)
+}
 async function takeScene(manualSave=false,resultOf=null) {
   const snapshot=await window.sian('capture')
   const track=resultOf?{resultOf}:{...liveTrack,screen:liveTrack.screen||snapshot.screen}
-  const reuseUntouched=!(manualSave||liveTrack.newTitle||liveTrack.projectKey||liveTrack.screen)
+  const reuseUntouched=!manualSave && (liveTrack.continuing || !(liveTrack.newTitle||liveTrack.projectKey||liveTrack.screen))
   const data={project:liveProject,projectTitle:liveSource.projectTitle,...viewport,snapshot,edits:[],track,reuseUntouched}
   try {
     // Finish saving before acknowledging an agent's open, even without a
     // project or screen label. A draft never publishes a discussion version.
     Object.assign(data,await window.sian('save',data))
-    liveTrack={}
+    rememberLive(data)
   } catch (err) {
     if (manualSave) throw err
     // Keep the captured screen available for retry. The existing flush and
@@ -347,6 +382,7 @@ async function takeScene(manualSave=false,resultOf=null) {
 }
 async function showDraft(value) {
   const dim = {width:value.width,height:value.height}
+  config.discussion=await window.sian('discussion',{id:value.id})
   // Recreate a saved frame at its captured size, then scale the editor around it.
   clearDraft()
   setSize(dim)
@@ -371,7 +407,10 @@ async function showDraft(value) {
 async function resume(reconnect=false) {
   if (!editing) return
   const key = draft?.project || $('project').value
-  if (reconnect || key !== liveProject) return launch(key,false)
+  if (reconnect || key!==liveProject || (draft?.id!==liveSource?.sceneId && (draft?.external || liveSource?.external))) {
+    return launch(key,false,sourceTrack())
+  }
+  liveTrack=sourceTrack()
   clearDraft()
   identify(liveProject,liveSource.source,liveSource.projectTitle)
   setMode(false)
@@ -422,7 +461,10 @@ async function home(){
     if (!busy && !drag) chooser.show()
   } catch(err) {error(err)}
 }
-window.showHome=home
+window.showHome=async()=>{
+  if (comparisons.visible()) await comparisons.leave()
+  if (!comparisons.visible() && !$('sourceDialog').open) await home()
+}
 bind('project',home)
 bind('home',home)
 bind('goBack',async()=>{
@@ -448,7 +490,7 @@ $('size').onchange = async e=>{
   })
   if (!ok) setSize(previousSize)
 }
-bind('rebuild',()=>useSource(t('최신 코드로 화면을 준비하고 있어요'),()=>launch($('project').value,editing,liveTrack),true))
+bind('rebuild',()=>useSource(t('최신 코드로 화면을 준비하고 있어요'),()=>launch($('project').value,editing,sourceTrack()),true))
 bind('panel',()=>{folded=!folded;panel()})
 bind('closePanel',()=>{folded=true;panel()})
 function startNote() {
@@ -484,7 +526,7 @@ function selectionBox() {
     const [x,y]=selected.points[2]
     Object.assign($('bend').style,{left:px(x*scale),top:px(y*scale)})
   }
-  ghost.hidden = !edit || !!edit.copyOf || !!edit.drawing || !differs({...edit,note:''})
+  ghost.hidden = !edit || !!edit.copyOf || !!edit.drawing || !differs({...edit,note:'',appearance:undefined})
   if (outline.hidden) return
   const box=rect(selected)
   if (!ghost.hidden) {
@@ -573,7 +615,10 @@ function sceneName(rows) {
   if (rows) {
     const row=draft?.id && rows.find(r=>r.id===draft.id)
     if (row && (row.projectTitle!==draft.projectTitle || row.screen!==draft.screen)) {
-      if (liveProject===draft.project && liveSource?.projectTitle===draft.projectTitle) liveSource.projectTitle=row.projectTitle
+      if (liveSource?.sceneId===draft.id) {
+        liveSource.projectTitle=row.projectTitle
+        liveTrack.projectTitle=row.projectTitle
+      }
       draft.projectTitle=row.projectTitle
       draft.screen=row.screen
       identifyDraft(draft)
@@ -597,6 +642,7 @@ function sceneName(rows) {
   $('sceneName').title=stamp?t('기존 빌드 · ')+new Date(stamp).toLocaleString(en?'en-US':'ko-KR'):t('로컬 소스로 만든 화면')
 }
 function render(fromPointer=false) {
+  comparisons?.sync()
   sceneName()
   const archived=draft?.project==='sian-self'
   $('rebuild').hidden=archived
@@ -608,6 +654,7 @@ function render(fromPointer=false) {
   $('undo').disabled=!previous.length || comparing
   $('redo').disabled=!next.length || comparing
   $('share').disabled=!editing || !board || comparing
+  $('share').lastChild.textContent=draft?.comparisonId?(en?'Review one':'이 안만 토론'):t('토론 준비')
   $('draw').disabled=!board || comparing
   $('drawingTools').inert=comparing
   layer.classList.toggle('drawing',!!drawing && !comparing)
@@ -621,6 +668,7 @@ function render(fromPointer=false) {
   $('details').inert=comparing
   if (selected && board) {
     const e=info()
+    if (!comparing) look.update(board,e)
     $('selectedName').textContent=editName(e)
     $('deleteMark').hidden=!e.drawing && !e.copyOf
     $('deleteMark').lastChild.textContent=e.drawing?t('그림 삭제'):t('복제본 삭제')
@@ -666,6 +714,26 @@ function changeTo(e,storeHistory=true,ms=0) {
   render()
   changed(ms)
 }
+const look=appearanceInspector({current:()=>!comparing && selected?info():null,apply:changeTo,choose})
+function place(change,plan) {
+  updateItem(change)
+  board.paint(edits())
+  if (!plan) return
+  const moved=plan(rect(selected))
+  if (!moved) return false
+  for (const item of moved) updateItem(item)
+  if (moved.length) board.paint(edits())
+  return true
+}
+function positionTo(change,save=true,ms=0) {
+  if (save) push(historyEntry())
+  const plan=$('pushNearby').checked && pushPlan(selected,board,viewport,edits().slice())
+  const resolved=place(change,plan)
+  render()
+  changed(ms)
+  if (resolved===false) noRoom()
+}
+function noRoom() {toast(en?'No space to push nearby items. Only your edit was applied.':'밀어낼 공간이 부족해 선택한 요소만 조정했어요.')}
 function goBack(source,dest) {
   if (!source.length || comparing || drag || !draft || busy) return
   dest.push(historyEntry())
@@ -686,7 +754,10 @@ bind('clear',()=>{
   changed()
   toast(t('모든 변경을 초기화했어요. 실행 취소로 되돌릴 수 있어요.'))
 })
-bind('restore',()=>changeTo({...info(),dx:0,dy:0,sx:1,sy:1}))
+bind('restore',()=>{
+  const {appearance,...item}=info()
+  changeTo({...item,dx:0,dy:0,sx:1,sy:1})
+})
 const layers=layerPicker({
   select:(node,descendants)=>{
     if (!visibleInScene(node)) {
@@ -737,7 +808,7 @@ for (const key of ['x','y','w','h']) {
     if (Number.isFinite(value) && selected && !comparing) {
       const box=rect(selected)
       const delta=value-box[key]
-      if (Math.abs(delta)>.01) changeTo(key==='x'||key==='y' ?
+      if (Math.abs(delta)>.01) positionTo(key==='x'||key==='y' ?
         move(info(),key==='x'?delta:0,key==='y'?delta:0,viewport.width,viewport.height,box) :
         resize(info(),'se',key==='w'?delta:0,key==='h'?delta:0,false,box))
     }
@@ -969,6 +1040,7 @@ layer.addEventListener('pointerdown',e=>{
   if (!side) choose(el,keepParent,true)
   if (!el) return
   drag={x,y,side,original:info(),box:rect(el),start:historyEntry(),pointerId:e.pointerId,moved:false}
+  if ($('pushNearby').checked) drag.plan=pushPlan(el,board,viewport,drag.start.edits)
   layer.setPointerCapture(e.pointerId)
 })
 layer.addEventListener('pointermove',e=>{
@@ -1018,8 +1090,8 @@ layer.addEventListener('pointermove',e=>{
   }
   const change=drag.side ? resize(drag.original,drag.side,dx,dy,matchesGesture(e,keys.ratio),drag.box) :
     move(drag.original,Math.round(dx),Math.round(dy),viewport.width,viewport.height,drag.box)
-  updateItem(change)
-  board.paint(edits())
+  if (drag.plan) draft.edits=drag.start.edits.slice()
+  drag.blocked=place(change,drag.plan)===false
   selectionBox()
 })
 function endDrag(cancel=false) {
@@ -1040,6 +1112,7 @@ function endDrag(cancel=false) {
     else if (JSON.stringify(op.start.edits)!==JSON.stringify(edits())) {
       push(op.start)
       changed()
+      if (op.blocked) noRoom()
     }
   }
   render()
@@ -1053,9 +1126,12 @@ layer.addEventListener('pointercancel',()=>endDrag(true))
 layer.addEventListener('lostpointercapture',()=>endDrag(true))
 function clearHover(){lastMouse=null;$('hover').hidden=true}
 layer.addEventListener('pointerleave',clearHover)
-layer.addEventListener('dblclick',()=>{
-  if (!selected || comparing) return
-  startNote()
+layer.addEventListener('dblclick',e=>{
+  if (!selected || comparing || drag || busy || e.target.closest('button,[data-side]')) return
+  if (selected.isDrawing || ($('textField').hidden && $('innerText').hidden)) return startNote()
+  folded=false
+  panel()
+  look.start()
 })
 
 async function refreshRemoved(result,rows,version) {
@@ -1068,11 +1144,19 @@ async function refreshRemoved(result,rows,version) {
   }
   if (pendingResult && (result.removed.includes(pendingResult.id) ||
       (pendingResult.id===version?.id && pendingResult.version===version.version))) pendingResult=null
-  if (draft?.id && !refresh(draft)) {
+  if (result.removed.includes(liveTrack.projectRef)) {
+    // Don't let an orphaned reference send later captures to the wrong owner.
+    if (liveSource?.external) {
+      liveProject=liveSource=null
+      live.src='about:blank'
+    }
+    liveTrack={}
+  }
+  if ((draft?.id && !refresh(draft)) || (!draft && !liveProject)) {
     clearDraft()
     copy.removeAttribute('srcdoc')
     if (liveProject) {identify(liveProject,liveSource.source,liveSource.projectTitle);setMode(false)}
-    else {
+    else if (!$('sourceDialog').open) {
       $('archive').addEventListener('close',()=>{
         if (!draft && !liveProject && !busy) chooser.show()
       },{once:true})
@@ -1107,7 +1191,7 @@ async function startResult(row,proposal) {
       chooser.remember(p)
     }
     setSize(row)
-    await launch(row.project,false,{projectTitle:row.projectTitle})
+    await launch(row.project,false,continuation(row))
     pendingResult=resultOf
     $('resultTarget').textContent=label
   },err=>{
@@ -1134,7 +1218,7 @@ async function library(id,version) {
 }
 async function loadDraft(id,backup) {
   $('sourceDialog').close()
-  await task(t('시안을 불러오고 있어요'),async()=>{
+  return task(t('시안을 불러오고 있어요'),async()=>{
     const data=await window.sian('load',id)
     pendingResult=null
     await showDraft(data)
@@ -1144,6 +1228,10 @@ async function loadDraft(id,backup) {
 }
 async function share() {
   if (!board || comparing || busy) return
+  if (draft.comparisonId && !await modal(en?'Review this design only?':'이 안만 토론할까요?',
+    en?'This replaces the current review and excludes comparison notes. To share several designs and their notes, go back to Compare.':
+      '현재 토론 대상을 이 화면 하나로 바꿔요. 다른 안과 비교 메모까지 전달하려면 ‘비교로’에서 토론 준비를 눌러 주세요.',
+    en?'Review one':'이 안만 토론',true)) return
   if (!draft.id) changed()
   let prepared
   await task(t('토론용 버전을 저장하고 있어요'),async()=>{
@@ -1161,11 +1249,12 @@ async function share() {
   await sendVersion(prepared)
 }
 async function sendVersion(prepared) {
+  if (prepared.comparison) config.discussion=await window.sian('discussion',{id:prepared.id})
   await modal(t('같이 볼 준비가 됐어요'),await handoff({
-    config,item:prepared,title:titleOf(prepared.project),connect:showConnection,
+    item:prepared,title:prepared.comparison?.title||titleOf(prepared.project),connect:()=>showConnection(prepared.id),
     unpin:async({id,version})=>{
       await window.sian('unpin',{id,version})
-      config.discussion=null
+      if (config.discussion?.id===id) config.discussion=null
       sceneName()
       toast(t('토론 지정을 해제했어요. 저장한 버전은 보관함에 남아요.'))
     }
@@ -1277,7 +1366,7 @@ document.addEventListener('keydown',e=>{
   const step=fast?10:1
   const item=info()
   const change=move(item,d[0]*step,d[1]*step,viewport.width,viewport.height,rect(selected))
-  changeTo(change,!e.repeat || keystrokeGroup!==item.id,100)
+  positionTo(change,!e.repeat || keystrokeGroup!==item.id,100)
   keystrokeGroup=item.id
 })
 function releaseCompare() {
@@ -1287,10 +1376,13 @@ window.addEventListener('keyup',e=>{
   if (e.code===heldKey || (heldKey && keys.compare.split('+').slice(0,-1).includes(e.key==='Control'?'Ctrl':e.key))) releaseCompare()
 })
 window.addEventListener('blur',()=>{clearHover();releaseCompare();endDrag(true)})
-function showConnection() {
-  return openConnection(config).catch(error)
+function currentScene() {
+  return editing?draft?.id:liveTrack?.projectRef
 }
-bind('connect',showConnection)
+function showConnection(id=currentScene()) {
+  return openConnection(id).catch(error)
+}
+bind('connect',()=>showConnection())
 async function importScene({origin,width,height,snapshot},track) {
   return task(t('가져온 장면을 보관하고 있어요'),async()=>{
     const entry=await window.sian('register',origin)
@@ -1303,7 +1395,7 @@ async function importScene({origin,width,height,snapshot},track) {
     if (!track.resultOf && !snapshot.warnings.length) toast(t('장면을 보관함에 저장했어요. 이 사본에서 요소를 옮기고 메모하세요.'))
   },err=>chooser.show(err))
 }
-async function openSource(entry,track={},toEdit=true) {
+async function openSource(entry,track={},toEdit=true,onFailure) {
   const before=config.catalog
   const key=chooser.remember(entry)
   const ok=await task(entry.title+t(' 화면을 준비하고 있어요'),async()=>{
@@ -1311,20 +1403,57 @@ async function openSource(entry,track={},toEdit=true) {
     pendingResult=null
   },err=>{
     config.catalog=before
-    chooser.show(err)
+    if (onFailure) onFailure(err)
+    else chooser.show(err)
   })
   if (!ok) config.catalog=before
   return ok
 }
-window.sianWindow=()=>({mode:$('dialog').open?'confirm':$('sourceDialog').open?'home':editing?'edit':'run',
-  ...(draft?.id?{id:draft.id,projectKey:draft.projectKey,screen:draft.screen}:{})})
-window.showProject = async (input,track)=>{
-  if (!input || busy || drag || document.querySelector('dialog[open]:not(#sourceDialog)')) throw new Error(t('현재 작업을 마치고 다시 열어 주세요.'))
+window.sianWindow=()=>({mode:$('dialog').open?'confirm':comparisons?.visible()?'compare':$('sourceDialog').open?'home':editing?'edit':'run',
+  // This reply travels over the launching agent's pipe, never another owner's.
+  ...(draft?.id && !draft.external && !comparisons?.visible()?{id:draft.id,projectKey:draft.projectKey,screen:draft.screen}:{})})
+window.openComparison=async request=>{
+  if (opening || busy || drag || document.querySelector('dialog[open]:not(#sourceDialog):not(#comparison)')) throw new Error(t('현재 작업을 마치고 다시 열어 주세요.'))
+  const promise=comparisons.open(request)
+  await trackOpening(promise)
+  return promise
+}
+async function openProject(input,track) {
   const entry=await window.sian('register',input)
+  if (comparisons.visible()) {
+    await comparisons.leave()
+    if (comparisons.visible()) throw new Error(t('현재 작업을 마치고 다시 열어 주세요.'))
+  }
   $('sourceDialog').close()
-  if (track || entry.key!==$('project').value || (!draft&&!liveProject)) {
+  if (track || (editing?draft?.external:liveSource?.external) || entry.key!==$('project').value || (!draft&&!liveProject)) {
     if (!await openSource(entry,track)) throw new Error(t('원본을 열 수 없어요.'))
   }
+}
+function checkOpening() {
+  if (opening || busy || drag || document.querySelector('dialog[open]:not(#sourceDialog):not(#comparison)')) throw new Error(t('현재 작업을 마치고 다시 열어 주세요.'))
+}
+window.showProject = async (input,track)=>{
+  checkOpening()
+  if (!input) throw new Error(t('불러올 웹 프로젝트가 없습니다.'))
+  await trackOpening(openProject(input,track))
+}
+// An explicit CLI resume targets the launching connection. A double-click
+// without arguments only brings the existing window forward.
+async function resumeProject() {
+  const source=$('sourceDialog')
+  if ((draft && !draft.external) || (!editing && liveSource && !liveSource.external)) {
+    if (source.open) source.close()
+    return
+  }
+  const id=await window.sian('resume')
+  if (id) {
+    if (!await loadDraft(id)) throw new Error(t('원본을 열 수 없어요.'))
+  } else if (!source.open) await home()
+}
+window.resumeProject=async()=>{
+  if (comparisons.visible()) return
+  checkOpening()
+  await trackOpening(resumeProject())
 }
 async function init() {
   config=await window.sian('init')
@@ -1355,17 +1484,39 @@ async function init() {
   openKeys=createKeys({initial:keys,update:setKeys})
   openLibrary=createLibrary({config,numberOf,titleOf,current:()=>draft?.id,load:loadDraft,
     notify:sceneName,confirm:modal,send:sendVersion,removed:refreshRemoved,result:startResult})
-  chooser=sourceChooser({config,open:openSource,load:loadDraft,library:(id,v)=>library(id,v).catch(error),connect:showConnection,
+  comparisons=createComparisons({modal,flush,load:loadDraft,run:openSource,home,selection:()=>chooser.selection(),toast,send:sendVersion,
+    hasPage:()=>!!(draft||liveProject),canOpen:()=>!busy && !drag,
+    current:()=>editing?draft:liveTrack?.comparisonId?{id:liveTrack.projectRef,comparisonId:liveTrack.comparisonId}:null,
+    refresh:async()=>{
+      if (draft?.id) {
+        const value=await window.sian('load',draft.id).catch(()=>null)
+        if (value && draft.revision!==value.revision) await showDraft(value)
+        else if (value) {
+          Object.assign(draft,value)
+          config.discussion=await window.sian('discussion',{id:value.id})
+          identifyDraft(draft)
+        }
+      } else if (liveSource) identify(liveProject,liveSource.source,liveSource.projectTitle)
+      render()
+    }})
+  chooser=sourceChooser({config,comparisons,open:openSource,load:loadDraft,library:(id,v)=>library(id,v).catch(error),
+    currentScene,connect:()=>showConnection(),
     confirm:modal,importScene,hasPage:()=>!!(draft || liveProject)})
   if (innerWidth<690) $('size').value='390x844'
   setSize(sizeFor($('size').value))
   panel()
   await task(t('첫 화면을 준비하고 있어요'),async()=>{
-    if (config.active && !config.startProject) {
+    if (config.comparing) {chooser.show();return}
+    if (config.comparison && !config.startProject && !config.showHome) {
+      await comparisons.resume(config.comparison)
+      if (!comparisons.visible()) chooser.show()
+      return
+    }
+    if (config.active && !config.startProject && !config.showHome) {
       const active=await window.sian('load',config.active)
       if (active) {await showDraft(active);return}
     }
-    if (config.startProject) await launch(config.startProject,true,config.track)
+    if (config.startProject) await trackOpening(launch(config.startProject,true,config.track))
     else chooser.show()
   })
   const report=cleanupReport(config.cleanup)

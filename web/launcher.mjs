@@ -1,6 +1,7 @@
 import {t,en,errorText} from './locale.mjs'
 import {welcome} from './welcome.mjs'
 import {projectCards} from './projects.mjs'
+import {readLibrary} from './sessions.mjs'
 import {icon} from './icons.mjs'
 import {isScene,decodeScene,fromSceneFile} from './import.mjs'
 
@@ -12,16 +13,14 @@ export function sourceLabel(p) {
   if (p.kind==='url') return new URL(p.location).pathname==='/' ? t(names.url) : new URL(p.location).pathname
   return p.location.split(/[\\/]/).filter(Boolean).at(p.kind==='file'?-2:-1) || t(names[p.kind])
 }
-export function sourceChooser({config,open,library,connect,hasPage,confirm,importScene,load}) {
-  const refreshGuide=welcome(config)
+export function sourceChooser({config,open,library,connect,hasPage,confirm,importScene,load,currentScene,comparisons}) {
+  const refreshGuide=welcome(config,currentScene)
   const dialog=$('sourceDialog')
   const input=$('sourceInput')
   const file=$('filePicker')
   const feedback=$('sourceError')
   function labels() {
     $('brandName').textContent=en?config.brand.latin:config.brand.name
-    $('sessionLabel').textContent=t('세션 ')+config.session
-    $('sessionLabel').title=t('세션 이름 · ')+config.session
     if (!hasPage()) document.title=config.brand.name+' · '+config.brand.latin+t(' — 홈')
   }
   labels()
@@ -37,9 +36,14 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
     if (['url','file'].includes(p.kind)) config.catalog=[p,...config.catalog.filter(entry=>entry.key!==p.key)]
     return p.key
   }
-  let opening=false
+  let opening=false,projects=new Map()
   const target=$('targetProject'),newName=$('newProject')
+  const chooseAgain=()=>t('선택한 프로젝트가 바뀌었어요. 저장할 프로젝트를 다시 골라 주세요.')
   target.onchange=()=>{
+    if (target.value!=='@missing' && target.querySelector('option[value="@missing"]')) {
+      target.querySelector('option[value="@missing"]').remove()
+      report()
+    }
     newName.hidden=target.value!=='@new'
     if (!newName.hidden) newName.focus()
   }
@@ -54,7 +58,15 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
   function selection() {
     const screen=$('screenTitle').value.trim()
     const details=screen?{screen}:{}
-    if (target.value!=='@new') return target.value?{projectKey:target.value,projectTitle:target.selectedOptions[0].textContent,...details}:details
+    if (target.value==='@missing') {
+      $('sourceOptions').open=true
+      target.focus()
+      throw new Error(chooseAgain())
+    }
+    if (!target.value) return details
+    const row=projects.get(target.value)
+    if (row) return {projectRef:row.projectRef,projectKey:row.projectKey,projectTitle:row.projectTitle,...details}
+    if (target.value!=='@new') return {projectKey:target.value,projectTitle:target.selectedOptions[0].textContent,...details}
     if (!newName.value.trim()) {
       $('sourceOptions').open=true
       newName.focus()
@@ -62,32 +74,57 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
     }
     return {newTitle:newName.value.trim(),...details}
   }
-  let refreshId=0
-  async function targets(keepSelection=false) {
+  let refreshId=0,revision
+  async function targets(keepSelection=false,onFocus=false) {
     const token=++refreshId
+    if (!onFocus) revision=undefined
     if (!keepSelection) {
       newName.value=$('screenTitle').value=''
       newName.hidden=true
       target.replaceChildren(new Option(t('자동 · 기존 연결 또는 주소와 폴더'),''),new Option(t('＋ 새 프로젝트 만들기'),'@new'))
     }
-    const [{saved,titles},rows,history]=await Promise.all([window.sian('workspaces'),window.sian('list'),window.sian('history')])
-    if (token!==refreshId) return
+    const [{titles},index]=await Promise.all([window.sian('workspaces'),readLibrary(revision)])
+    if (token!==refreshId || !index) return
+    revision=index.revision
+    projects=index.projects
+    const {rows,history}=index
     const host=$('projects')
-    const expanded=keepSelection?new Set([...host.querySelectorAll('details[open]')].map(el=>el.dataset.project)):null
-    projectCards(host,{rows,history,load,library,run:runLatest,add:selectProject,expanded})
+    const expanded=keepSelection && host.childElementCount?new Set([...host.querySelectorAll('details[open]')].map(el=>el.dataset.project)):null
+    const focus=document.activeElement,card=focus?.closest('.projectCard')
+    const screen=focus?.closest('.projectScreen')?.querySelector('.resumeScene')?.dataset.id
+    projectCards(host,{rows,history,load,library,run:runLatest,add:selectProject,expanded,compare:comparisons.resume})
+    if (keepSelection && card && focus.matches('summary,button')) {
+      const next=[...host.children].find(el=>el.dataset.project===card.dataset.project)
+      const buttons=next?.querySelectorAll('summary,button')||[]
+      const match=[...buttons].find(button=>button.className===focus.className &&
+        (!screen || screen===button.closest('.projectScreen')?.querySelector('.resumeScene')?.dataset.id))
+      const control=match||next?.querySelector('summary')||input
+      control.focus({preventScroll:true})
+    }
     $('projectIntro').hidden=!!host.children.length
     config.workspaceTitles=titles
     for (const button of $('sourceGroups').querySelectorAll('button[data-source]')) {
       const row=config.catalog.find(p=>p.key===button.dataset.source)
       if (row) label(button,row)
     }
-    const choices=new Map(saved.map(s=>[s.key,s.title]))
+    const choices=new Map()
+    for (const [key,row] of projects) {
+      if (!['sian-self','demo'].includes(row.projectKey)) choices.set(key,row.displayTitle)
+    }
     for (const p of config.catalog) if (p.kind==='vite' && !choices.has(p.key)) choices.set(p.key,p.title)
     const selected=target.value
     target.replaceChildren(new Option(t('자동 · 기존 연결 또는 주소와 폴더'),''))
-    for (const [key,title] of choices) if (!['sian-self','demo'].includes(key)) target.add(new Option(title,key))
+    for (const [key,title] of [...choices].sort((a,b)=>a[1].localeCompare(b[1]))) target.add(new Option(title,key))
     target.add(new Option(t('＋ 새 프로젝트 만들기'),'@new'))
-    if (selected && [...target.options].some(o=>o.value===selected)) target.value=selected
+    // A different window may have removed a project while this form was open.
+    // Do not silently switch the next save to the automatic destination.
+    if (selected && selected!=='@new' && !choices.has(selected)) {
+      const missing=new Option(t('프로젝트를 다시 선택하세요'),'@missing')
+      missing.disabled=true
+      target.add(missing)
+      target.value=missing.value
+      report(chooseAgain())
+    } else target.value=selected
     newName.hidden=target.value!=='@new'
   }
   async function runLatest(row) {
@@ -101,7 +138,7 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
       const entry=known||await window.sian('register',row.source.location)
       if (entry.key!==row.project) throw new Error(t('저장한 원본과 위치가 달라요. 파일이나 주소를 다시 선택하세요.'))
       dialog.close()
-      await open(entry,{projectKey:row.projectKey,projectTitle:row.projectTitle},false)
+      await open(entry,{projectRef:row.id,projectKey:row.projectKey,projectTitle:row.projectTitle,continuing:true},false)
     } catch(err) {report(err)} finally {opening=false}
   }
   async function choose(value,pasted) {
@@ -110,6 +147,11 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
     report()
     try {
       const track=value==='demo'?{}:selection()
+      if (value==='@picker' && file.files.length>1) {
+        if ([...file.files].some(f=>!/\.html?$/i.test(f.name))) throw Error(en?'Choose HTML files only.':'비교할 HTML 파일만 선택해 주세요.')
+        await comparisons.pick(track)
+        return
+      }
       if (pasted || (value==='@picker' && /\.sian$/i.test(file.files[0]?.name))) {
         const data=decodeScene(pasted||await fromSceneFile(file.files[0]))
         if (!dialog.open) return
@@ -141,8 +183,8 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
   $('sourceForm').onsubmit=event=>{event.preventDefault();choose(input.value)}
   input.oninput=()=>report()
   $('fileOpen').onclick=()=>{file.value='';file.click()}
-  file.onchange=()=>{if(file.files[0]) choose('@picker')}
-  // A shell drop in the chooser is equivalent to selecting a single file.
+  file.onchange=()=>{if(file.files[0] && !comparisons.picked()) choose('@picker')}
+  // A shell drop follows the same validation as the file chooser.
   // Elsewhere never let a dragged file navigate away from the editor.
   const accepting=()=>dialog.open && !opening && !document.querySelector('dialog[open]:not(#sourceDialog)')
   document.addEventListener('paste',event=>{
@@ -168,7 +210,7 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
     clearDrop()
     if (!accepting() || !dialog.contains(event.target)) return
     const {files}=event.dataTransfer
-    if (files.length!==1 || !/\.(html?|sian)$/i.test(files[0].name)) {
+    if (!files.length || !/\.(html?|sian)$/i.test(files[0].name)) {
       report(t('HTML 파일이나 시안 장면(.sian) 한 개를 놓아 주세요.'))
       return
     }
@@ -178,7 +220,7 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
   $('demo').onclick=()=>choose('demo')
   function action(row,connected) {
     const button=document.createElement('button')
-    button.textContent=connected?(row.kind==='vite'?t('다시 연결'):t('등록')):t('연결 해제')
+    button.textContent=connected?(row.kind==='vite'?t('다시 연결'):t('바로가기에 추가')):t('연결 해제')
     button.className='shortcut'
     button.dataset.key=row.key
     button.setAttribute('aria-label',row.title+' '+button.textContent)
@@ -276,6 +318,11 @@ export function sourceChooser({config,open,library,connect,hasPage,confirm,impor
     input.focus({preventScroll:true})
     dialog.scrollTop=0
   }
+  // Editors opened by a local coding tool may have saved new scenes while this
+  // window was in the background. Leave an unfinished form and its focus alone.
+  window.addEventListener('focus',()=>{
+    if (dialog.open && !opening && !document.querySelector('dialog[open]:not(#sourceDialog)')) targets(true,true).catch(report)
+  })
   function relabel() {
     refreshGuide()
     labels()

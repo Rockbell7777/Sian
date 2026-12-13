@@ -10,8 +10,7 @@
 .openHead,.openFoot,.sourceRow,.field,#sourceForm,.sample,.sourceRow button {display:flex;align-items:center}
 .openHead {gap:6px;padding:18px 24px;border-bottom:1px solid var(--edge)}
 .dialogIdentity {display:contents}
-#brandName {font-size:18px;letter-spacing:-.7px;margin-left:3px}
-#sessionLabel {font:12px/1.4 'Segoe UI',sans-serif;border-left:1px solid #e2e3e9;padding-left:12px;margin-left:7px;margin-right:auto;color:#696d7d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#brandName {font-size:18px;letter-spacing:-.7px;margin-left:3px;margin-right:auto}
 .openHead button {color:#535869;gap:6px}
 .openHead button svg {width:16px}
 .openBody {padding:32px 32px 26px}
@@ -72,7 +71,6 @@
   .dialogIdentity {display:grid;flex:1;min-width:0;grid-template-columns:minmax(0,1fr);line-height:1.35}
   .openHead .dialogIdentity {margin-left:5px}
   #brandName {font-size:16px;margin-left:0}
-  #sessionLabel {font-size:11px;border:0;padding:0;margin:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
   .openBody {padding:22px 18px}
   #openHeading {font-size:20px}
   #sourceForm {display:grid;grid-template-columns:1fr auto;gap:10px 7px}
@@ -96,7 +94,7 @@
   .sourceRow small {text-align:left}
   .sourceRow button b {font-size:13px}
 }
-@media(max-width:375px){.openHead button svg{display:none}.openHead #closeSource svg{display:block}.openHead img{width:24px;height:24px}}
+@media(max-width:375px){.openHead :is(#startConnect,#startLibrary) svg{display:none}.openHead img{width:24px;height:24px}}
 /* Copying is always an explicit action. Keep the visible text selectable. */
 #connectionDialog, #dialog:has(.handoff) {width:min(534px,94vw);max-height:92dvh;scrollbar-width:thin}
 #dialog[open]:has(.handoff) {display:flex;flex-direction:column;overflow:hidden}
@@ -183,6 +181,17 @@
 .projectHeading button,.projectFoot button {height:30px;color:#6042d8;font-size:12px;padding:0 6px}
 #projectIntro {font-size:12px;color:#707487;line-height:1.6}
 #projects {display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+/* Keep the first saved screen in reach on a short display. The heading
+   still labels the dialog and first-time users keep the full getting started copy. */
+#sourceDialog:has(.projectCard) .openBody {padding-top:20px}
+#sourceDialog:has(.projectCard) .projectHeading {margin-top:14px}
+@media (max-height:650px), (max-width:480px) {
+  #sourceDialog:has(.projectCard) .openBody {padding-top:15px}
+  #sourceDialog:has(.projectCard) :is(#openHeading,#openHeading+.guide) {display:none}
+  #sourceDialog:has(.projectCard) #sourceForm {margin-top:0}
+  #sourceDialog:has(.projectCard) :is(#sourceOptions,#quickStart) {margin-top:9px}
+  #sourceDialog:has(.projectCard) .projectHeading {margin-top:9px}
+}
 .projectCard {border:1px solid #e0e2ed;border-radius:11px;overflow:hidden}
 .projectHead {display:flex;align-items:center;gap:10px;padding:12px 15px;cursor:pointer;background:#f8f9fd}
 .projectHead strong {flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;letter-spacing:-.3px}

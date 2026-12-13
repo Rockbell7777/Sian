@@ -7,7 +7,7 @@ import {home,chromium,captureOptions,projects} from '../lib/projects.mjs'
 import {storage} from '../lib/store.mjs'
 import {bindEditor} from '../lib/browser.mjs'
 
-export async function withBrowser(name,exercise) {
+export async function withBrowser(name,exercise,session='review') {
   const run=new Date().toISOString().replace(/[-:.]/g,'')+'-'+name
   const dir=join(home,'.temp','visual-review',run)
   const profile=join(dir,'data')
@@ -16,7 +16,6 @@ export async function withBrowser(name,exercise) {
   console.log(dir)
   const report={run,steps:[],captures:[],errors:[],closed:false}
   const step=title=>{report.steps.push(title);console.log('OK',title)}
-  const session='review'
   const store=storage(profile,session)
   let browser,context,page
   const save=async name=>{
@@ -31,7 +30,7 @@ export async function withBrowser(name,exercise) {
     report.captures.push({name,viewport,bytes:png.length})
     return viewport
   }
-  const launch=async({mobile=false,startProject,width=mobile?390:1440,height=mobile?844:900,local=false,presets=[]}={})=>{
+  const launch=async({mobile=false,startProject,width=mobile?390:1440,height=mobile?844:900,local=false,presets=[],showHome=false}={})=>{
     await context?.close()
     context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'ko-KR',hasTouch:mobile,isMobile:mobile,serviceWorkers:'block'})
     page=await context.newPage()
@@ -39,7 +38,7 @@ export async function withBrowser(name,exercise) {
     page.on('pageerror',err=>{report.errors.push(err.message);console.log('browser error',err.message.slice(0,200))})
     const catalog=projects().filter(p=>local||p.kind==='demo')
     catalog.push(...presets)
-    await bindEditor(context,page,{store,session,startProject,catalog})
+    await bindEditor(context,page,{store,session,startProject,catalog,showHome})
     const loc=id=>page.locator('#'+id)
     const click=id=>loc(id).click()
     const ready=async()=>{

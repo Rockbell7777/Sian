@@ -115,3 +115,41 @@ test('existing pre-MCP pins require a fresh user selection and pagination stays 
   assert.equal(tail.changes[0].index,31)
   assert.equal(tail.changes[1].note,'메모 31')
 })
+
+test('selected comparison MCP exposes frozen base and references only until one new pin or revocation',{timeout:30000},async t=>{
+  const dir=temp(),session='board'
+  const s=storage(dir,session)
+  t.after(()=>s.close())
+  const g=s.addComparison({title:'Compare',candidates:['original','one','two','three'].map((screen,i)=>({
+    ...scene,screen,edits:[change(i===0?'unselected-private':screen)]
+  }))})
+  const req=()=>({group:g.id,...g})
+  const {review,image}=await connect(t,dir,session)
+  assert.ok((await review()).isError)
+  const [other,ref,main,third]=g.items
+  ref.role=third.role='reference'
+  ref.note='take the menu'
+  main.role='base'
+  other.note='unselected-private'
+  Object.assign(g,s.updateComparison(req()))
+  const selection=s.publishComparison(req())
+  for(const r of selection.items) s.cache(r.id,r.version,[box],images)
+  const base=await review()
+  assert.doesNotMatch(JSON.stringify(base),/private|NEVER_SEND_HTML|sqlite/)
+  const value=JSON.parse(base.content[0].text)
+  assert.deepEqual(value.comparison,selection)
+  assert.equal(value.id,main.id)
+  const address={id:ref.id,version:1}
+  assert.equal(JSON.parse((await review(address)).content[0].text).changes[0].note,'one')
+  assert.equal((await image({...address,view:'draft'})).content[1].data,images.draft.toString('base64'))
+  assert.ok((await image({id:other.id,version:1,view:'marked'})).isError)
+  assert.ok((await review({id:other.id,version:1})).isError)
+  s.save({...ref,edits:[change('new-private')]})
+  assert.doesNotMatch(JSON.stringify(await review(address)),/new-private/)
+  s.repin(main.id,1)
+  assert.equal(JSON.parse((await review()).content[0].text).comparison,undefined)
+  assert.ok((await review(address)).isError)
+  assert.ok((await image({...address,view:'draft'})).isError)
+  s.unpin(main.id,1)
+  assert.ok((await review()).isError)
+})

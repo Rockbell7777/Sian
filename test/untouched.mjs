@@ -22,7 +22,31 @@ await withBrowser('untouched',async({launch,store,dir,step})=>{
   await ui.ready()
   assert.equal(store.currentId(),row.id)
   assert.equal(store.list().length,1)
-  await ui.page.evaluate(p=>window.showProject(p),second)
+  // An agent can replace the scene in a running editor. Hold its first
+  // insert so a close request lands before the new scene has a draft id.
+  await ui.page.evaluate(async p=>{
+    const sian=window.sian
+    let saving
+    const started=new Promise(resolve=>{saving=resolve})
+    const release=new Promise(resolve=>{window.releaseSave=resolve})
+    window.sian=async(method,arg)=>{
+      if(method==='save') {
+        saving()
+        await release
+      }
+      return sian(method,arg)
+    }
+    window.arrival=window.showProject(p).finally(()=>{window.sian=sian})
+    await started
+    window.closeFinished=false
+    window.closing=window.flushSian().then(()=>{window.closeFinished=true})
+  },second)
+  const pending=await ui.page.evaluate(()=>!window.closeFinished)
+  await ui.page.evaluate(async()=>{
+    window.releaseSave()
+    await Promise.all([window.arrival,window.closing])
+  })
+  assert.ok(pending,'close must wait for a replacement draft to reach storage')
   await ui.ready()
   const next=store.get()
   assert.notEqual(row.id,next.id)

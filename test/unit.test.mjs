@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { home, lastBuild } from '../lib/projects.mjs'
 import { storage, sessionKey } from '../lib/store.mjs'
+import { editorSession } from '../lib/browser.mjs'
 import { dimensions, differs, move, resize, summary, movementParts } from '../web/geometry.mjs'
 import { pinPosition,ghostStyle,slotNote } from '../web/scene.mjs'
 import { wrapLines } from '../web/sheet.mjs'
@@ -90,6 +91,97 @@ test('an arrow number follows the tail, outside the button the arrow points at',
 test('safe session keys',()=>{
   assert.equal(sessionKey('배치_1-rev'),'배치_1-rev')
   for (const s of ['','../다른','x?','a:b','a/b','x'.repeat(65)]) assert.throws(()=>sessionKey(s))
+})
+
+test('one local library routes colliding project keys to their owners without changing CLI or MCP selection',async()=>{
+  const dir=mkdtempSync(join(tmp,'sessions-'))
+  const a=storage(dir,'web'), b=storage(dir,'여행_검토')
+  const {invoke}=editorSession({},{store:a,catalog:[],showHome:true})
+  try {
+    const first=a.save(record)
+    const one=a.publish(first.id,first.revision,'작업실')
+    const original=b.save({...record,edits:[]})
+    const two=b.publish(original.id,original.revision,'공방')
+    const second=b.save({...record,edits:[],track:{screen:'일정'}})
+    assert.equal((await invoke('init')).showHome,true)
+    const {rows,history,revision}=await invoke('library')
+    assert.equal(await invoke('library',{knownRevision:revision}),null)
+    assert.equal(rows.length,3)
+    assert.equal(history.length,2)
+    assert.deepEqual(history.map(v=>v.projectVersion),[1,1])
+    const local=rows.find(r=>r.id===first.id),other=rows.find(r=>r.id===original.id)
+    assert.equal(local.projectKey,other.projectKey)
+    assert.notEqual(local.groupKey,other.groupKey)
+    assert.equal(other.groupKey,rows.find(r=>r.id===second.id).groupKey)
+    assert.equal(history.find(v=>v.id===original.id).groupKey,other.groupKey)
+    assert.equal(JSON.stringify(rows).includes('여행_검토'),false)
+    assert.ok(rows.every(r=>!r.snapshot && !r.edits))
+    assert.ok(history.every(v=>v.shared && !v.edits))
+    const draft=await invoke('load',original.id)
+    assert.equal(draft.external,true)
+    assert.equal(draft.id,original.id)
+    assert.equal(b.currentId(),second.id)
+    assert.equal((await invoke('connection',{id:draft.id})).session,'여행_검토')
+    assert.equal((await invoke('connection')).session,'web')
+    assert.equal((await invoke('discussion',{id:draft.id})).id,original.id)
+    await invoke('focus',draft.id)
+    assert.notEqual((await invoke('library',{knownRevision:revision})).revision,revision)
+    await invoke('save',{id:draft.id,revision:draft.revision,edits:record.edits})
+    assert.equal(b.currentId(),original.id)
+    assert.equal(a.currentId(),first.id)
+    assert.deepEqual(b.get().edits,record.edits)
+    assert.equal(a.get().revision,first.revision)
+    await assert.rejects(invoke('save',{id:draft.id,revision:draft.revision,edits:[]}),/다른 창/)
+    await invoke('nameProject',{id:draft.id,projectKey:other.projectKey,name:'새 이름'})
+    assert.equal(a.list()[0].projectTitle,local.projectTitle)
+    assert.ok(b.list().every(r=>r.projectTitle==='새 이름'))
+    await invoke('keep',{id:draft.id,version:two.version,enabled:true})
+    assert.equal((await invoke('library')).history.find(r=>r.id===draft.id).kept,true)
+    assert.equal(a.history(undefined,{library:true})[0].kept,false)
+    assert.equal(a.currentDiscussion().id,one.id)
+    assert.equal(b.currentDiscussion().id,two.id)
+    assert.deepEqual(a.list().map(s=>s.id),[first.id])
+    assert.throws(()=>a.get(original.id))
+    assert.throws(()=>a.review(original.id,1))
+    await assert.rejects(invoke('compare',{id:first.id,fromId:original.id,from:1,to:1}))
+    await assert.rejects(invoke('nameProject',{id:original.id,projectKey:'wrong',name:'오류'}))
+    for (const value of ['web','--help','../bad',{},null,0,-1,999,String(first.id)]) {
+      await assert.rejects(invoke('load',value))
+    }
+    await assert.rejects(invoke('openSession','여행_검토'))
+    const reader=storage(dir,'web',{readOnly:true})
+    try {
+      assert.equal(reader.editorIndex,undefined)
+      assert.equal(reader.forScene,undefined)
+      assert.deepEqual(reader.list(undefined,{withSources:true},true).map(s=>s.id),[first.id])
+      assert.deepEqual(reader.history(undefined,{library:true},true).map(s=>s.id),[first.id])
+    } finally {reader.close()}
+  } finally {b.close();a.close()}
+})
+
+test('cleanup, removal and stale project references never fall back to a different connection',async()=>{
+  const dir=mkdtempSync(join(tmp,'local-index-'))
+  const a=storage(dir,'web'),b=storage(dir,'agent')
+  const {invoke}=editorSession({},{store:a,catalog:[]})
+  try {
+    const local=a.save(record), foreign=b.save(record)
+    const rules={days:30,mb:0}
+    const preview=await invoke('planCleanup',{...rules,id:foreign.id})
+    await assert.rejects(invoke('applyCleanup',{rules,token:preview.token}))
+    await invoke('applyCleanup',{rules,token:preview.token,id:foreign.id})
+    assert.deepEqual(a.retention(),{days:0,mb:0})
+    assert.deepEqual(b.retention(),rules)
+    const [target]=(await invoke('library')).rows.filter(r=>r.id===foreign.id)
+    const remove={mode:'project',projectKey:target.projectKey,id:target.id,expected:[[target.id,1,0,0,null]]}
+    await assert.rejects(invoke('remove',{...remove,expected:[...remove.expected,[local.id,1,0,0,null]]}))
+    await invoke('remove',remove)
+    assert.equal(b.list().length,0)
+    await assert.rejects(invoke('load',foreign.id))
+    await assert.rejects(invoke('nameProject',{id:foreign.id,projectKey:target.projectKey,name:'안 됨'}))
+    await assert.rejects(invoke('save',{...record,project:'demo',track:{projectRef:foreign.id,projectKey:target.projectKey}}))
+    assert.deepEqual(a.list().map(row=>row.id),[local.id])
+    assert.equal((await invoke('library')).rows.length,1)
+  } finally {b.close();a.close()}
 })
 
 test('a replacement gets a separate outer ghost, never a dashed line through the label',()=>{

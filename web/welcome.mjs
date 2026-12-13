@@ -1,6 +1,6 @@
 import {en,t,errorText} from './locale.mjs'
 const $=id=>document.getElementById(id)
-export function welcome(config) {
+export function welcome(config,currentScene) {
   const guide=$('quickStart'),field=$('firstScreen'),feedback=$('startStatus')
   const tabs=[...guide.querySelectorAll('[data-start]')]
   const mode=key=>{
@@ -10,7 +10,7 @@ export function welcome(config) {
     feedback.textContent=''
   }
   for (const b of tabs) b.onclick=()=>mode(b.dataset.start)
-  guide.open=config.welcome
+  guide.open=config.welcome && !config.showHome
   guide.ontoggle=()=>{
     if (!guide.open) {
       feedback.textContent=''
@@ -23,9 +23,9 @@ export function welcome(config) {
   $('startCopy').onclick=async()=>{
     const value=field.value.trim() || field.placeholder
     const screen=JSON.stringify(value)
-    const info=await window.sian('connection')
+    const info=await window.sian('connection',{id:currentScene()})
     const label="'"+value.replaceAll("'","''")+"'"
-    const flags='--screen '+label+' --session '+config.session+' --json'+(info.profile||'')
+    const flags='--screen '+label+' --session '+info.session+' --json'+(info.profile||'')
     const prompt=en?
       'In the project we are developing, show '+screen+' in Sian. Read this local guide in PowerShell first:\n'+info.guide+
       '\nPrepare the state using a local URL or a separate temporary HTML file, then open it with '+flags+'. Keep the original code unchanged. If you cannot run local tools, tell me what to open.':

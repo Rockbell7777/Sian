@@ -56,7 +56,7 @@ export function copies(doc,map) {
     return {host,copy,offsets,container:source.closest(':modal')||doc.documentElement}
   }
   function detach() {for (const {host} of cache.values()) host.remove()}
-  function paint(edits) {
+  function paint(edits,styleCopy) {
     const ids=new Set(edits.map(e=>e.id))
     for (const [id] of cache) if (!ids.has(id)) cache.delete(id)
     for (const e of edits) {
@@ -77,6 +77,7 @@ export function copies(doc,map) {
         if (node) {b.x+=x-node.scrollLeft;b.y+=y-node.scrollTop}
       }
       container.append(host)
+      if (e.appearance) styleCopy(copy,e)
       for (const [dest,x,y] of offsets) dest.scrollTo(x,y)
       const set=(k,v)=>host.style.setProperty(k,v,'important')
       set('width',e.box.w+'px')
@@ -92,5 +93,5 @@ export function copies(doc,map) {
       copy.style.top=round(parseFloat(copy.style.top)+p.y-r.y)+'px'
     }
   }
-  return {detach,paint,get:id=>cache.get(id)?.host}
+  return {detach,paint,get:id=>cache.get(id)?.host,face:id=>cache.get(id)?.copy}
 }

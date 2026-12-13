@@ -21,7 +21,7 @@ internal sealed class Desktop : Form {
     private readonly Dictionary<int, TaskCompletionSource<string[]>> resources =
         new Dictionary<int, TaskCompletionSource<string[]>>();
     private int requestId;
-    private bool stopping, started, loaded, flushing;
+    private bool stopping, started, loaded, closePending, flushing;
     private static readonly StreamWriter output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
     private static readonly StreamReader input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
     [DllImport("user32.dll")] private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
@@ -75,8 +75,11 @@ internal sealed class Desktop : Form {
             // WinForms calls a direct WM_CLOSE (e.g. CloseMainWindow from a
             // local agent) TaskManagerClosing. Flush it just like the X button.
             bool requested = e.CloseReason == CloseReason.UserClosing || e.CloseReason == CloseReason.TaskManagerClosing;
-            if (loaded && !stopping && requested) {
+            if (!stopping && requested) {
                 e.Cancel = true;
+                // The window is visible before the editor can flush its first
+                // snapshot. Coalesce early close requests until it is ready.
+                if (!loaded) { closePending = true; return; }
                 if (!flushing) {
                     flushing = true;
                     Send("closing", "0", "null");
@@ -143,8 +146,13 @@ internal sealed class Desktop : Form {
             if (e.Source != Editor || web.Source != Editor) return;
             string message = e.TryGetWebMessageAsString();
             if (message == "pick") {
-                var file = e.AdditionalObjects.Count == 1 ? e.AdditionalObjects[0] as CoreWebView2File : null;
-                Send("file", "0", json.Serialize(file == null ? null : file.Path));
+                var files = new System.Collections.Generic.List<string>();
+                if (e.AdditionalObjects.Count <= 12) foreach (var value in e.AdditionalObjects) {
+                    var file = value as CoreWebView2File;
+                    if (file == null) { files.Clear(); break; }
+                    files.Add(file.Path);
+                }
+                Send("file", "0", json.Serialize(files));
             } else Send("editor", "0", message);
         };
         web.FrameCreated += (s,e) => {
@@ -210,7 +218,7 @@ internal sealed class Desktop : Form {
         catch (IOException) { Shutdown(); }
     }
     private void Shutdown() {
-        loaded = false;
+        stopping = true;
         Close();
     }
     private void Fail(Exception ex) {
@@ -266,7 +274,9 @@ internal sealed class Desktop : Form {
                     int root = doc["root"]["nodeId"];
                     var inputNode = json.Deserialize<dynamic>(await web.CallDevToolsProtocolMethodAsync("DOM.querySelector", json.Serialize(new { nodeId = root, selector = "#filePicker" })));
                     int node = inputNode["nodeId"];
-                    await web.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles", json.Serialize(new {nodeId = node, files = new[]{json.Deserialize<string>(data[2])}}));
+                    var paths = json.Deserialize<string[]>(data[2]);
+                    if (paths == null || paths.Length < 1 || paths.Length > 12) throw new Exception("Check the selected files.");
+                    await web.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles", json.Serialize(new {nodeId = node, files = paths}));
                     break;
 #if SIAN_TEST
                 // Private test builds only. The shipped host has no input or
@@ -282,7 +292,13 @@ internal sealed class Desktop : Form {
                     await web.CallDevToolsProtocolMethodAsync(data[0]=="testMouse"?"Input.dispatchMouseEvent":"Input.dispatchKeyEvent",data[2]);
                     break;
 #endif
-                case "loaded": loaded = true; return;
+                case "loaded":
+                    loaded = true;
+                    if (closePending) {
+                        closePending = false;
+                        Close();
+                    }
+                    return;
                 case "unsaved":
                     flushing = false;
                     bool english = await web.ExecuteScriptAsync("document.documentElement.lang==='en'") == "true";

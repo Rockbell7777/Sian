@@ -31,8 +31,26 @@
 
 - `--guide`에 사용 순서가 있고 `--capabilities`는 지원하는 입력과 명령 예시를 JSON으로 보여 줍니다.
 - `open --json`은 창을 연 뒤 응답합니다. 같은 세션에 창이 있으면 그 창을 사용합니다. 창을 처음 여는 명령에서 `--json`을 빼면 창을 닫을 때까지 명령이 끝나지 않습니다.
+- 1.4.5부터 홈과 보관함에는 같은 데이터 폴더의 프로젝트가 함께 나옵니다. 실행 파일을 두 번 클릭하고 **내 프로젝트 → 이어서 편집**을 누르거나 **보관함**에서 화면 이름을 검색하세요. 창에서 다른 프로젝트를 열어도 CLI와 MCP의 조회 범위는 그대로입니다.
 - HTML 파일이나 로컬 주소를 편집으로 열면 이름을 생략해도 이 세션에 초안이 자동 저장됩니다. 창을 닫은 뒤 경로 없이 같은 세션을 열면 마지막 초안으로 돌아옵니다. 다른 화면을 같은 프로젝트에 추가할 때는 `--new-project` 대신 응답이나 `list`에 나온 `projectKey`를 `--project`에 넣으세요. 화면 이름은 `--screen`으로 바꿉니다. 이 옵션은 클릭 순서를 실행하지 않습니다.
 - 로그인이 필요한 등 준비가 어려운 장면은 사용자가 직접 만든 `.sian` 파일을 열 수도 있습니다. 가져오기 여부는 시안 창에서 확인합니다.
+
+### 같은 화면의 디자인 대안 비교
+
+“같은 내용으로 조작 중심, 정보 중심 대안 두 개를 시안에 띄워 줘”라고 코딩 AI에게 요청해 보세요. 새 대화에서는 **홈 → 대안 요청문**으로 목표와 조건만 골라 넘길 수 있습니다. 이 요청문에는 로컬 실행 경로가 들어갑니다. 새 대화의 결과가 기존 방향과 반드시 달라지는 것은 아닙니다.
+
+```powershell
+.\Sian.exe compare A.html B.html C.html --name '가방 탐색' --original current.html --label '정보 중심' --label '아이템 중심' --label '조작 중심' --session web --json
+.\Sian.exe compare A.html B.html --original-id 3 --session web --json
+.\Sian.exe compare --group '응답의 group 값' D.html --session web --json
+.\Sian.exe compare --group '응답의 group 값' --session web --json
+```
+
+- 첫 명령은 묶음을 만들고 `group`과 `candidates`를 반환합니다. `--label`을 쓸 때는 원본을 뺀 후보마다 하나씩 같은 순서로 지정하세요. 생략하면 파일 이름을 사용합니다. 현재 프로젝트에 추가하려면 `--project`와 `projectKey`를 쓰세요.
+- `--original-id`는 해당 연결에 저장된 장면의 현재 초안을 사본으로 포함합니다. 크기는 그 장면을 따릅니다. 파일만 사용하는 새 묶음은 기본 1280×800이며 `--size 390x844`처럼 바꿀 수 있습니다.
+- `--group`은 파일이 있으면 추가하고 없으면 다시 엽니다. 원본을 합쳐 2~12개 화면입니다. HTML과 로컬 서버가 지원되며 실제 스크립트가 실행됩니다. 독립적으로 열리는 신뢰할 수 있는 예제만 쓰세요. 한 후보라도 준비하지 못하면 묶음 전체를 저장하지 않습니다.
+- 비교 화면에서 기본안 하나와 참고안들을 골라 **토론 준비**를 누르세요. `read --json`과 `info --json`의 `comparison.items`에 기본안이 먼저 오고, 선택한 안마다 `role`, `screen`, `note`, `id`, `version`, `projectVersion`과 `changes`가 있습니다. `read`에는 각 안의 `files`도 있습니다. 지정한 장면 하나를 읽을 때는 `--id`와 그 장면의 `--version`을 사용합니다.
+- 후보별 `version`은 같은 후보의 수정 순서이고 `projectVersion`은 프로젝트 전체 번호입니다. `changes[].appearance`에 일반 문구와 글꼴·색·간격 제안이 포함될 수 있습니다. `text[].slot`은 원본의 자식 노드 위치입니다. 실제 구현은 최신 소스의 구조와 반응형 동작을 확인한 뒤 결정하세요.
 
 ### 토론 준비한 버전 읽기
 
@@ -84,7 +102,7 @@ Codex를 직접 설정하는 경우 **AI 연결 → Codex**에서 복사한 내�
 
 ### Claude Desktop
 
-**독립 실행판의 기본 보관함과 web 세션**을 쓴다면 별도의 `Sian-1.4.2-win-x64.mcpb`를 사용할 수 있습니다. Claude Desktop의 **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**에서 고르세요. 신뢰하는 배포처에서 받은 파일인지 먼저 확인하세요. 직접 받은 확장은 새 버전도 직접 설치합니다. [Claude의 로컬 확장 설치 안내](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+**독립 실행판의 기본 보관함과 web 세션**을 쓴다면 별도의 `Sian-1.5.0-win-x64.mcpb`를 사용할 수 있습니다. Claude Desktop의 **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**에서 고르세요. 신뢰하는 배포처에서 받은 파일인지 먼저 확인하세요. 직접 받은 확장은 새 버전도 직접 설치합니다. [Claude의 로컬 확장 설치 안내](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
 소스 폴더, 다른 세션이나 별도 보관함을 쓴다면 **AI 연결 → Claude · MCP**에서 JSON을 복사하세요. Windows에서는 Claude Desktop의 개발자 설정에서 구성 파일을 열어 `mcpServers` 아래에 `sian` 항목을 추가합니다. 다른 서버 설정은 유지하고 Claude Desktop을 완전히 종료한 뒤 다시 실행하세요. 확장과 수동 설정 중 한 가지만 사용하세요. [로컬 서버 구성 예시](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
 
@@ -104,7 +122,7 @@ Codex를 직접 설정하는 경우 **AI 연결 → Codex**에서 복사한 내�
 
 | 도구 | 입력과 결과 |
 |---|---|
-| `sian_review` | 첫 조회는 `{}`입니다. 현재 지정한 한 버전의 번호, 화면 크기, 메모와 변경 수치를 반환합니다. 다음 페이지부터 `id`, `version`, `offset`에 응답의 번호와 `nextOffset`을 지정합니다. |
+| `sian_review` | 첫 조회는 `{}`입니다. 비교 묶음이면 `comparison.items`에 선택한 화면들이 들어갑니다. 각 화면의 `id`와 `version`으로 다시 호출해 변경 사항을 읽으세요. 다음 페이지는 같은 번호와 `offset`에 `nextOffset` 값을 넣어 조회합니다. |
 | `sian_image` | 방금 받은 `id`, `version`과 `view` 값 `original`, `draft`, `marked` 중 하나를 넣으면 PNG 한 장을 반환합니다. 장당 한도는 6 MiB입니다. |
 
 이 서버에는 원본 코드 수정, 임의 경로 열기, 초안·전체 기록 조회 도구가 없습니다. **보관함 → 지정 해제**로 이후의 MCP 조회를 막을 수 있습니다. 이미 AI가 받은 정보에는 해당 서비스의 보관 정책이 적용됩니다. 다른 버전으로 지정이 바뀌었다면 새 요청을 복사하세요. 구버전에서 넘어온 기록은 다시 지정해야 할 수 있습니다.
@@ -113,6 +131,8 @@ Codex를 직접 설정하는 경우 **AI 연결 → Codex**에서 복사한 내�
 
 같은 보관함과 세션 이름으로 다시 열면 기존 창을 사용합니다. 기본 이름은 `web`입니다. 이름에는 한글, 영문, 숫자, 하이픈과 밑줄을 1~64자로 쓸 수 있습니다. 채팅방과 자동으로 묶이지 않으므로 다른 대화의 토론 대상을 따로 관리할 때는 구분해 주세요.
 
+홈과 보관함은 여러 세션의 프로젝트를 한 창에 표시합니다. 예를 들어 기본 창에서 `shop`의 초안을 열어 토론을 준비하면 **CLI → 명령문 복사**에 `--session shop`이 들어갑니다. `web`의 토론 대상은 그대로입니다. `list`, `history`, `read`와 MCP는 지정한 세션 범위에서만 조회합니다. 이 구분은 같은 PC 사용자의 접근을 차단하는 보안 경계로 쓰지 마세요.
+
 ```powershell
 .\Sian.exe open demo --session 여행
 .\Sian.exe connect --session 여행 --format stdio
@@ -120,4 +140,4 @@ Codex를 직접 설정하는 경우 **AI 연결 → Codex**에서 복사한 내�
 .\Sian.exe connect --data-dir "D:\SianData" --format json
 ```
 
-독립 실행판은 `%LOCALAPPDATA%\Sian\data`를 사용합니다. 소스 폴더 안의 실행 파일과 `node review.mjs`는 해당 소스의 `.local`을 사용합니다. 앱, CLI와 MCP의 **보관함 경로와 세션**이 같아야 같은 시안을 읽습니다. 명령줄의 `--data-dir`과 동일한 값을 MCP에서는 환경 변수 `SIAN_DATA_DIR`로 전달하세요. 실행 파일을 옮겼다면 설정도 갱신합니다.
+독립 실행판은 `%LOCALAPPDATA%\Sian\data`를 사용합니다. 소스 폴더 안의 실행 파일과 `node review.mjs`는 해당 소스의 `.local`을 사용합니다. CLI와 MCP로 읽을 때에는 해당 시안의 **보관함 경로와 세션**을 맞추세요. 명령줄의 `--data-dir`과 동일한 값을 MCP에서는 환경 변수 `SIAN_DATA_DIR`로 전달하세요. 실행 파일을 옮겼다면 설정도 갱신합니다.

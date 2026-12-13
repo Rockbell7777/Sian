@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="dialogs.css">
   <link rel="stylesheet" href="library.css">
   <link rel="stylesheet" href="keys.css">
+  <link rel="stylesheet" href="comparisons.css">
   <title>시안 · Sian — 홈</title>
 </head>
 <body class="editing">
@@ -27,9 +28,10 @@
       <button id="editMode" data-icon="cursor" title="보이는 장면을 고정하고 배치 편집">편집</button>
     </div>
     <div class="actions">
-      <button id="connect" data-icon="link" title="AI 연결과 이 세션의 위치" aria-label="AI 연결"><span>AI 연결</span></button>
+      <button id="openBoard" data-icon="project" title="이 장면으로 비교 시작" aria-label="디자인 비교"><span>비교</span></button>
+      <button id="connect" data-icon="link" title="AI 연결 설정과 보관 위치" aria-label="AI 연결"><span>AI 연결</span></button>
       <button id="library" data-icon="library" title="시안 보관함" aria-label="시안 보관함"><span>보관함</span></button>
-      <button id="share" class="primary" data-icon="chat" title="이 시점을 버전으로 저장해요. 이 세션에 연결한 MCP에서 이 버전의 메모와 이미지를 읽을 수 있어요.">토론 준비</button>
+      <button id="share" class="primary" data-icon="chat" title="이 시점을 버전으로 저장해요. 이 시안에 연결한 MCP가 해당 버전의 메모와 이미지를 읽을 수 있어요.">토론 준비</button>
     </div>
   </header>
   <main id="main">
@@ -117,6 +119,7 @@
     <aside id="inspector" aria-label="편집 패널">
       <div class="panelTop">
         <h2>배치 편집</h2>
+        <label id="pushLabel" title="끌어 옮기거나 키울 때 같은 그룹에서 겹치는 요소를 밀어요"><input id="pushNearby" type="checkbox">주변 밀기</label>
         <span id="status" data-state="ready" role="status">원본 유지</span>
         <button id="closePanel" data-icon="close" title="편집 패널 닫기" aria-label="닫기"></button>
       </div>
@@ -145,6 +148,40 @@
           <button id="restore" data-icon="reset">이 요소만 원래대로</button>
           </div>
         </section>
+        <details id="appearance">
+          <summary><span>문구와 스타일</span><span data-icon="down"></span></summary>
+          <div class="lookFields">
+            <div id="textField">
+              <select id="textSlot" aria-label="수정할 문구" hidden></select>
+              <textarea id="elementText" maxlength="4000" rows="2" placeholder="문구 입력" aria-label="요소 문구" spellcheck="false"></textarea>
+            </div>
+            <button id="innerText" type="button" hidden>안쪽 글자 선택</button>
+            <div class="lookPair fonts">
+              <select id="fontFamily" aria-label="글꼴">
+                <option value="">원래 글꼴</option><option value="system">System UI</option><option value="gothic">맑은 고딕</option>
+                <option value="segoe">Segoe UI</option><option value="arial">Arial</option>
+                <option value="serif">Serif</option><option value="mono">Mono</option>
+              </select>
+              <label><span>크기</span><input id="fontSize" type="number" min="4" max="512" step="0.5" aria-label="글자 크기"></label>
+            </div>
+            <div class="lookPair">
+              <label class="paintInput"><input id="color" type="color" aria-label="글자 색상"><span>글자색</span></label>
+              <label class="paintInput"><input id="backgroundColor" type="color" aria-label="배경 색상"><span>배경색</span></label>
+            </div>
+            <div class="lookPair">
+              <select id="fontWeight" aria-label="글자 굵기">
+                <option value="">원래 굵기</option><option>100</option><option>200</option><option>300</option>
+                <option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option>
+              </select>
+              <button id="noFill" aria-pressed="false">투명 배경</button>
+            </div>
+            <div class="lookPair">
+              <label><span>자간</span><input id="letterSpacing" type="number" min="-20" max="80" step="0.5" aria-label="자간"></label>
+              <label><span>행간</span><input id="lineHeight" type="number" min="4" max="1024" step="0.5" aria-label="행간"></label>
+            </div>
+            <button id="resetAppearance" type="button" hidden>문구와 스타일 복원</button>
+          </div>
+        </details>
         <section class="memo">
           <label for="note">메모</label>
           <textarea id="note" placeholder="이 위치가 더 나을까요?" rows="3" maxlength="1500"></textarea>
@@ -168,7 +205,6 @@
       <img src="logo.svg" alt="" width="30" height="30">
       <div class="dialogIdentity">
         <b id="brandName"></b>
-        <span id="sessionLabel"></span>
       </div>
       <button id="startConnect" data-icon="link" aria-label="AI 연결"><span>AI 연결</span></button>
       <button id="startLibrary" data-icon="library"><span>보관함</span></button>
@@ -183,9 +219,14 @@
         </label>
         <button class="primary" type="submit">열기</button>
         <button id="fileOpen" type="button" class="bordered" data-icon="folder"><span>파일 열기</span></button>
-        <input id="filePicker" type="file" accept=".htm,.html,.sian" hidden>
+        <input id="filePicker" type="file" accept=".htm,.html,.sian" multiple hidden>
       </form>
       <p role="alert" id="sourceError" hidden></p>
+      <div id="boardStart">
+        <button id="makeBoard" data-icon="project">디자인 비교</button>
+        <span>HTML 여러 개를 여기에 놓아도 돼요.</span>
+        <button id="makeBrief" data-icon="copy">대안 요청문</button>
+      </div>
       <details id="sourceOptions">
         <summary>프로젝트 선택 · 로컬 서버와 열린 탭 가져오기</summary>
         <div class="targetFields">
@@ -250,7 +291,6 @@
       <button id="archiveBack" data-icon="back" aria-label="시안 목록으로" hidden></button>
       <div class="dialogIdentity">
         <h2 id="archiveTitle">시안 보관함</h2>
-        <span id="archiveSession"></span>
       </div>
       <button id="archiveClose" data-icon="close" aria-label="보관함 닫기"></button>
     </div>
@@ -266,7 +306,7 @@
       <div id="sceneList"></div>
       <div class="archiveFoot">
       <details class="footnote" id="usage"><summary></summary>
-        <p>이 세션의 압축된 장면과 이미지 용량이에요. 공통 원본은 한 번만 계산해요. 백업과 임시 파일은 제외해 실제 디스크 사용량과 다를 수 있어요.</p>
+        <p>보관함 전체의 압축된 장면과 이미지 용량이에요. 공통 원본은 한 번만 계산해요. 백업과 임시 파일은 제외해 실제 디스크 사용량과 다를 수 있어요.</p>
       </details>
       <button id="cleanup" data-icon="history">자동 정리</button>
       </div>
@@ -325,8 +365,9 @@
         <h2 id="cleanupTitle">버전 자동 정리</h2><button type="button" id="closeCleanup" data-icon="close" aria-label="닫기"></button>
       </div>
       <div class="cleanupContent">
-        <strong id="cleanupSession"></strong>
-        <p>이 세션을 열 때 기간이 지난 버전을 지우고, 용량을 초과하면 오래된 버전부터 정리해요. 0은 해당 기준을 끕니다.</p>
+        <label id="cleanupTarget">정리 범위<select id="cleanupGroup" aria-label="정리 범위"></select></label>
+        <p id="cleanupProjects"></p>
+        <p>같은 AI 연결을 쓰는 프로젝트에 적용해요. 해당 연결로 창을 열 때 기간이 지난 버전과 용량을 초과한 오래된 버전부터 정리해요. 0은 해당 기준을 끕니다.</p>
         <div class="limits">
           <label>보관 기간 (일)<input id="expiryDays" type="number" inputmode="numeric" min="0" max="3650" required></label>
           <label>용량 한도 (MB)<input id="maxSize" type="number" inputmode="numeric" min="0" max="1000000" required></label>
@@ -376,7 +417,7 @@
       <h3 id="settingsTitle"></h3>
       <p id="settingsHelp" class="guide"></p>
       <div id="desktopParams" hidden aria-label="STDIO 연결 값"></div>
-      <textarea id="settingsText" class="copyField" spellcheck="false" aria-label="이 세션의 AI 연결 설정" readonly></textarea>
+      <textarea id="settingsText" class="copyField" spellcheck="false" aria-label="이 시안의 AI 연결 설정" readonly></textarea>
       <div class="copyActions">
         <span id="settingsStatus" class="feedback" role="status"></span>
         <button id="settingsCopy" class="primary">복사</button>

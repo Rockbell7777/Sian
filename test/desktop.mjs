@@ -9,6 +9,7 @@ import {storage} from '../lib/store.mjs'
 import {home} from '../lib/runtime.mjs'
 import {checkIcon} from './window-icons.mjs'
 import {windowIcon} from '../tools/webview.mjs'
+import {prototype} from './candidate-fixture.mjs'
 
 assert.equal(process.platform,'win32')
 const run=new Date().toISOString().replace(/[-:.]/g,'')+'-desktop'
@@ -19,6 +20,13 @@ const report={run,steps:[],captures:[],errors:[],closed:false}
 const step=title=>{report.steps.push(title);console.log('OK',title)}
 const session='desktop'
 const store=storage(join(dir,'data'),session)
+function requestClose(pid) {
+  const status=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',[
+    "$p=Get-Process -Id $env:SIAN_VERIFY_WINDOW -ErrorAction Stop",
+    "if ($p.Name -ne 'SianView' -or !$p.Path.StartsWith($env:SIAN_VERIFY_ROOT) -or !$p.CloseMainWindow()) {exit 1}"
+  ].join('\n')],{env:{...process.env,SIAN_VERIFY_WINDOW:String(pid),SIAN_VERIFY_ROOT:join(home,'.temp','view-')},windowsHide:true,timeout:6000})
+  assert.equal(status.status,0,status.stderr?.toString())
+}
 console.log(dir)
 let app
 async function capture(name) {
@@ -97,9 +105,101 @@ try {
   await wait(()=>document.title.includes('장면 가져오기'))
   await page.evaluate(()=>document.getElementById('cancel').click())
   await wait(()=>document.getElementById('sourceDialog').open && !document.getElementById('dialog').open)
-  await page.evaluate(()=>document.getElementById('closeSource').click())
+  const pin=store.currentDiscussion()
+  const other=storage(store.dataDir,'trip-map')
+  try {
+    const ref=other.save({...store.get(),id:undefined,edits:[],track:{newTitle:'우리 여행',screen:'제주 지도와 일정'}})
+    await page.evaluate(()=>{document.getElementById('closeSource').click();return window.showHome()})
+    await wait(()=>document.querySelectorAll('.projectCard').length===2)
+    await capture('04-home')
+    const openScene=async(selector,id)=>{
+      const position=await page.evaluate(({selector,id})=>{
+        const button=document.querySelector(selector+'[data-id="'+id+'"]')
+        const details=button.closest('details')
+        if (details) details.open=true
+        button.scrollIntoView({block:'center'})
+        const r=button.getBoundingClientRect()
+        return {x:r.left+r.width/2,y:r.top+r.height/2}
+      },{selector,id})
+      await click(position)
+      await wait(()=>!document.querySelector('dialog[open]') && document.getElementById('loading').hidden)
+    }
+    await openScene('.resumeScene',ref.id)
+    assert.equal(await page.evaluate(()=>document.getElementById('projectOrigin').textContent),'우리 여행')
+    assert.equal(await page.evaluate(()=>window.sianWindow().id),undefined)
+    await capture('05-continued')
+    await click(await center('#add'))
+    await press('ArrowRight','ArrowRight',39,0)
+    await page.evaluate(()=>window.flushSian())
+    assert.equal(other.get(ref.id).edits[0].dx,1)
+    assert.deepEqual(store.get().edits,[one])
+    assert.ok(!other.currentDiscussion())
+    await page.evaluate(()=>document.getElementById('library').click())
+    await wait(()=>document.querySelectorAll('.draftRow').length===2)
+    await capture('06-library')
+    await openScene('.draftRow',pin.id)
+    assert.equal(await page.evaluate(()=>window.sianWindow().id),pin.id)
+    assert.deepEqual(store.currentDiscussion(),pin)
+    assert.equal(other.list().length,1)
+    assert.deepEqual(other.history(),[])
+    step('same WebView2 window opens the exact AI draft, saves an edit and returns to the original review')
+  } finally {other.close()}
   assert.equal(store.list().length,1)
   step('real WebView2 render and confirmed import path, cancel retains the original scene')
+  const options=['현재','정보 중심','아이템 중심','조작 중심'].map((title,i)=>{
+    const path=join(dir,title+'.html')
+    writeFileSync(path,prototype(i))
+    return path
+  })
+  await page.evaluate(()=>window.showHome())
+  await page.test('import',options)
+  await wait(()=>document.querySelector('#dialog[open] .boardSetup')!==null)
+  await page.evaluate(()=>{
+    const select=document.getElementById('chooseOriginal')
+    select.value='0'
+    select.dispatchEvent(new Event('change'))
+    document.querySelector('.boardSetup input').value='가방 디자인 탐색'
+    document.getElementById('confirm').click()
+  })
+  await wait(()=>document.querySelectorAll('#gallery [data-ready]').length===4)
+  const group=store.activeComparison()
+  const imported=store.comparison(group)
+  assert.deepEqual(imported.items.map(row=>row.screen),['원본','정보 중심','아이템 중심','조작 중심'])
+  await page.evaluate(()=>{
+    const tiles=document.querySelectorAll('.tileTarget')
+    tiles[1].click()
+    document.getElementById('includeReference').click()
+    tiles[2].click()
+    document.getElementById('setBase').click()
+    const field=document.getElementById('candidateNote')
+    field.value='큰 아이템 그림을 유지하고 정렬 메뉴는 A안처럼 바꿔 주세요.'
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    return window.flushSian()
+  })
+  assert.equal(store.comparison(group).items[2].role,'base')
+  assert.deepEqual(store.currentDiscussion(),pin)
+  await capture('07-board')
+  await press('ArrowRight','ArrowRight',39,0)
+  await wait(()=>document.querySelector('.optionTile.active strong').textContent==='조작 중심')
+  await page.evaluate(()=>document.getElementById('editCandidate').click())
+  await wait(()=>!document.querySelector('dialog[open]') && document.getElementById('loading').hidden && !!document.querySelector('#copy').contentDocument?.getElementById('use'))
+  await click(await center('#use'))
+  await page.evaluate(()=>{
+    document.getElementById('appearance').open=true
+    for(const [id,value] of [['elementText','바로 사용'],['backgroundColor','#76e5c0'],['color','#152838']]) {
+      const field=document.getElementById(id)
+      field.value=value
+      field.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+    return window.flushSian()
+  })
+  assert.equal(store.get(imported.items[3].id).edits[0].appearance.text[0].value,'바로 사용')
+  await capture('08-style')
+  await page.evaluate(()=>document.getElementById('openBoard').click())
+  await wait(()=>document.querySelectorAll('#gallery [data-ready]').length===4)
+  await page.evaluate(()=>document.getElementById('leaveBoard').click())
+  await wait(()=>!document.querySelector('dialog[open]') && !document.getElementById('comparison').inert)
+  step('WebView2 multi-file chooser, four independent previews, keyboard navigation, text and color editing, saved list')
   const closed=once(page,'close')
   await page.evaluate(()=>{
     const field=document.getElementById('note')
@@ -107,11 +207,7 @@ try {
     field.value='창을 닫아도 이 문장은 남아야 해요.'
     field.dispatchEvent(new Event('input',{bubbles:true}))
   })
-  const status=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',[
-    "$p=Get-Process -Id $env:SIAN_VERIFY_WINDOW",
-    "if ($p.Name -ne 'SianView' -or !$p.CloseMainWindow()) {exit 1}"
-  ].join('\n')],{env:{...process.env,SIAN_VERIFY_WINDOW:String(page.pid)},windowsHide:true,timeout:6000})
-  assert.equal(status.status,0)
+  requestClose(page.pid)
   assert.ok(await Promise.race([closed.then(()=>true),delay(8000,false,{ref:false})]))
   assert.equal(store.get().edits[0].note,'창을 닫아도 이 문장은 남아야 해요.')
   step('closing the specific test window saves the in-progress memo')

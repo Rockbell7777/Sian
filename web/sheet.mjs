@@ -1,4 +1,4 @@
-import {t,editCount} from './locale.mjs'
+import {t,editCount,en} from './locale.mjs'
 import {sharedLabel} from './geometry.mjs'
 import {editName} from './drawing.mjs'
 import {slotNote} from './scene.mjs'
@@ -75,10 +75,12 @@ export async function sheetPng(url,record) {
     ctx.fillStyle='#e0e3ed'
     ctx.fillRect(bodyX,at,width-bodyX-pad,1)
   })
-  const title=t('시안 ')+String(record.id).padStart(2,'0')+'   v'+(record.projectVersion??record.version)
+  const title=t('시안 ')+String(record.id).padStart(2,'0')+'   v'+(record.comparisonLabel?record.version:record.projectVersion??record.version)
   put(title,bodyX,y+line/2,font(size*1.18,700),accent)
   put(w+' × '+h+'   ·   '+editCount(record.edits.length),width-pad,y+line/2,font(size*.92),muted,'right')
   y+=line+Math.round(size*.65)
+  if (record.comparisonLabel) block(record.comparisonLabel+(en?' · Project v':' · 프로젝트 v')+record.projectVersion,bodyX,font(size,700),accent)
+  if (record.candidateNote) block(record.candidateNote,bodyX,font(size),ink)
   block(t('배치와 메모를 검토해 주세요. 원본 코드는 그대로 두세요.'),bodyX,font(size),ink)
   if (record.edits.some(e=>e.drawing)) block(t('직접 그린 선과 도형은 편집용 표시예요. 실제 화면에는 추가하지 마세요.'),bodyX,font(size*.9),muted)
   y+=size
@@ -119,4 +121,44 @@ export async function sheetPng(url,record) {
   ctx.textBaseline='middle'
   for (const draw of commands) draw()
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(tooLong()),'image/png'))
+}
+
+// Combine only the immutable versions selected for this handoff. Layout is
+// bounded so a long review cannot silently lose candidates or clip notes.
+export async function comparisonPng(records,combined,read) {
+  const images=[]
+  let pixels=0
+  try {
+    for (const record of records) {
+      const url=await read(record)
+      const blob=combined?await sheetPng(url,record):await (await fetch(url)).blob()
+      const image=record.width>1400?await createImageBitmap(blob,{resizeWidth:1400,resizeQuality:'high'}):await createImageBitmap(blob)
+      images.push(image)
+      pixels+=image.width*image.height
+      if (pixels>22000000) throw tooLong()
+    }
+    const columns=images.length===1?1:2
+    const gap=16
+    const scale=Math.min(1,1400/Math.max(...images.map(img=>img.width)))
+    const width=Math.ceil(Math.max(...images.map(img=>img.width))*scale)
+    const rows=[]
+    for(let i=0;i<images.length;i+=columns) {
+      rows.push(Math.ceil(Math.max(...images.slice(i,i+columns).map(img=>img.height))*scale))
+    }
+    const w=(width+gap)*columns+gap,h=rows.reduce((sum,r)=>sum+r+gap,gap)
+    if (h>10000 || w*h>22000000) throw tooLong()
+    const canvas=document.createElement('canvas')
+    canvas.width=w
+    canvas.height=h
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#e4e5ed'
+    ctx.fillRect(0,0,w,h)
+    let y=gap
+    images.forEach((img,i)=>{
+      const x=gap+(i%columns)*(width+gap)
+      ctx.drawImage(img,x,y,img.width*scale,img.height*scale)
+      if ((i+1)%columns===0) y+=rows[Math.floor(i/columns)]+gap
+    })
+    return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(tooLong()),'image/png'))
+  } finally {for (const image of images) image.close()}
 }

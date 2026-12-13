@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,existsSync,copyFileSync,mkdirSync,statSync,renameSync,unlinkSync} from 'node:fs'
+import {readFileSync,writeFileSync,existsSync,copyFileSync,mkdirSync,statSync,lstatSync,renameSync,unlinkSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {home,version,brand} from '../lib/runtime.mjs'
 import {archive,listRuntime,compile,sha,start,dist,stem,exeName} from './distribution.mjs'
@@ -51,7 +51,17 @@ unlinkSync(zip)
 const digest=sha(exe)
 const local=join(home,exeName)
 const marker=join(home,'.temp',exeName+'.sha256')
-if (!process.argv.includes('--dist-only')) copyFileSync(exe,join(home,brand.executable+'-'+version+'.exe'))
+if (!process.argv.includes('--dist-only')) {
+  // Keep the launch path stable for AI clients and shortcuts.
+  const folder=join(home,'versions')
+  mkdirSync(folder,{recursive:true})
+  const copy=join(folder,brand.executable+'-'+version+'.exe')
+  const prior=lstatSync(copy,{throwIfNoEntry:false})
+  if (!lstatSync(folder).isDirectory() || (prior && (!prior.isFile() || prior.nlink!==1))) {
+    throw new Error('버전별 실행 파일을 보관할 폴더와 파일을 확인하세요.')
+  }
+  copyFileSync(exe,copy)
+}
 if (process.argv.includes('--dist-only')) {
   console.log('검증용 배포 폴더만 갱신했어요.')
 } else if (!existsSync(local) || (existsSync(marker) && readFileSync(marker,'utf8')===sha(local))) {

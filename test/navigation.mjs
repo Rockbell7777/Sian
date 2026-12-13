@@ -42,13 +42,16 @@ await withBrowser('navigation',async({launch,store,step,save,dir,profile,session
     } finally {await cdp.detach()}
   }
   await drop(paths)
-  assert.match(await loc('sourceError').textContent(),/한 개/)
+  await loc('chooseOriginal').waitFor()
+  assert.equal(await page.locator('.boardSetup input').count(),3)
+  await click('cancel')
+  assert.equal(store.list().length,0)
   assert.equal(store.sources().length,0)
   await drop([paths[0]])
   await loc('sourceDialog').waitFor({state:'hidden'})
   await ready()
   assert.ok((await loc('project').getAttribute('title')).startsWith(paths[0]))
-  step('one HTML file opens by drop in the source dialog, multiple files leave the library unchanged')
+  step('one HTML file opens by drop, cancelling a multi-file drop leaves the library unchanged')
   const first=await point('button')
   await drag(first,44,8)
   await loc('note').fill('여기 괜찮을까요?')

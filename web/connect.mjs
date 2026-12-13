@@ -1,9 +1,9 @@
-import {t,translateTemplate,errorText,editCount} from './locale.mjs'
+import {t,en,translateTemplate,errorText,editCount} from './locale.mjs'
 import {icon} from './icons.mjs'
 import {sharedLabel} from './geometry.mjs'
 import {editName} from './drawing.mjs'
 import {slotNote} from './scene.mjs'
-import {sheetPng} from './sheet.mjs'
+import {sheetPng,comparisonPng} from './sheet.mjs'
 
 const $=id=>document.getElementById(id)
 const ref=r=>({id:r.id,version:r.version})
@@ -39,18 +39,18 @@ function tabs(node,items,update) {
   node.firstElementChild.click()
 }
 
-export async function openConnection(config) {
+export async function openConnection(id) {
   const dialog=$('connectionDialog')
-  const info=await window.sian('connection')
-  const active=await window.sian('discussion')
+  const info=await window.sian('connection',{id})
+  const active=await window.sian('discussion',{id})
   const code=$('settingsText'),status=$('settingsStatus')
-  $('connectionSession').textContent=config.session
+  $('connectionSession').textContent=info.session
   $('connectionDir').textContent=info.dataDir
   $('connectionState').textContent=active?t('토론 대상 · ')+heading(active)+(active.shared?'':t(' · MCP 미지정')):t('토론할 버전을 먼저 준비해 주세요.')
   $('connectionClose').onclick=()=>dialog.close()
   $('settingsCopy').onclick=()=>copyText(code,status,t('복사했어요.'))
   const options={
-    cli:[t('현재 세션 읽기'),t('로컬 파일을 열 수 있는 AI에게 아래 명령을 전달하세요. PowerShell에서 직접 실행해도 돼요.'),info.cli,t('명령 복사')],
+    cli:[t('토론 버전 읽기'),t('로컬 파일을 열 수 있는 AI에게 아래 명령을 전달하세요. PowerShell에서 직접 실행해도 돼요.'),info.cli,t('명령 복사')],
     desktop:[t('ChatGPT 데스크톱'),t('설정에서 MCP 서버를 추가하세요. 이름은 sian, 방식은 STDIO예요. 아래 인수는 순서대로 추가하고 SIAN_DATA_DIR는 환경 변수에 넣은 뒤 저장하고 재시작하세요.'),'',null],
     codex:[t('Codex 설정'),t('사용자 폴더의 .codex/config.toml에 추가하세요. 이미 sian 항목이 있다면 해당 항목만 교체하세요.'),info.codex,t('설정 복사')],
     json:[t('로컬 MCP 설정'),t('Claude Desktop 등 로컬 stdio를 지원하는 앱용이에요. 설정의 mcpServers 안에 sian 항목을 추가하고 앱을 다시 시작하세요.'),info.json,t('설정 복사')]
@@ -92,8 +92,8 @@ export async function openConnection(config) {
   dialog.scrollTop=0
 }
 
-export function requestText(kind,config,record,info) {
-  const code=t('세션 ')+config.session+' · '+heading(record)
+export function requestText(kind,record,info) {
+  const code=heading(record)
   const end=t('배치와 메모를 검토하고 장단점부터 얘기해 주세요. 원본 코드는 그대로 두세요.')
   if (kind==='mcp') return code+t(' 검토를 부탁해요. sian_review(id=')+record.id+', version='+record.version+t(')와 sian_image로 원본과 번호 표시 화면을 확인해 주세요. ')+end
   if (kind==='cli') return code+t(' 검토를 부탁해요. 다음 PowerShell 명령으로 시안을 읽고, 결과의 files에 있는 이미지를 열어 주세요.\n')+
@@ -108,12 +108,31 @@ export function requestText(kind,config,record,info) {
   return [code+' · '+record.width+' × '+record.height,...list,'',end].join('\n').trim()
 }
 
-export async function handoff({config,item,title,connect,unpin}) {
-  const [info,record]=await Promise.all([window.sian('connection'),window.sian('notes',ref(item))])
+function groupRequest(kind,records,info,title) {
+  const lines=[title]
+  for (const record of records) {
+    const version=t('시안 ')+String(record.id).padStart(2,'0')+' v'+record.version
+    lines.push(record.comparisonLabel+' · '+version+(en?' · Project v':' · 프로젝트 v')+record.projectVersion)
+    if (record.candidateNote) lines.push(record.candidateNote)
+    if (kind==='paste') lines.push(...record.edits.map((e,i)=>[String(i+1)+'.',editName(e),sharedLabel(e),e.note].filter(Boolean).join(' ')))
+  }
+  if (kind==='cli') lines.push('',info.cli,en?'Read comparison.items and open each set of files.':'comparison.items의 각 후보별 files와 changes를 확인해 주세요.')
+  if (kind==='mcp') lines.push('',en?'Call sian_review({}), then sian_review and sian_image for each listed id and version.':'sian_review({})의 comparison.items에 있는 각 id와 version으로 sian_review와 sian_image를 호출해 주세요.')
+  if (kind!=='paste') lines.push(en?'If the selected scene IDs and versions have changed, ask me to confirm the selection first.':'선택한 시안 번호와 버전이 위 목록과 다르면 먼저 어떤 안을 검토할지 물어봐 주세요.')
+  lines.push(t('배치와 메모를 검토하고 장단점부터 얘기해 주세요. 원본 코드는 그대로 두세요.'))
+  return lines.join('\n')
+}
+export async function handoff({item,title,connect,unpin}) {
+  const [info,record]=await Promise.all([window.sian('connection',ref(item)),window.sian('notes',ref(item))])
+  const group=item.comparison
+  const records=group && await Promise.all(group.items.map(async c=>({
+    ...await window.sian('notes',ref(c)),candidateNote:c.note,
+    comparisonLabel:(c.role==='base'?(en?'Base':'기본안'):(en?'Reference':'참고안'))+' · '+c.screen
+  })))
   const el=document.createElement('section')
   el.className='handoff'
   el.innerHTML='<div class="prepared">'+icon('saved')+'<strong></strong><span></span></div>'+
-    '<p class="disclose">이 PC에 저장했어요. 이 세션에 연결한 MCP는 지정한 한 버전만 읽을 수 있어요. 채팅 전송은 직접 해 주세요.</p>'+
+    '<p class="disclose">이 PC에 저장했어요. 연결한 MCP는 지정한 한 버전만 읽을 수 있어요. 채팅 전송은 직접 해 주세요.</p>'+
     '<div class="tabs" id="sendTabs" role="group" aria-label="전달 방법"></div><p class="sendTip"></p>'+
     '<label class="requestField"><textarea class="copyField" id="requestText" aria-label="복사할 검토 요청" readonly></textarea></label>'+
     '<div class="copyActions"><button id="copySheet" class="primary">'+icon('copy')+'한 장으로 복사</button>'+
@@ -126,6 +145,11 @@ export async function handoff({config,item,title,connect,unpin}) {
   const text=get('textarea'),status=get('.feedback'),picture=get('#copyImage'),sheet=get('#copySheet')
   get('strong').textContent=heading(record)
   get('.prepared span').textContent=title+' · '+editCount(record.edits.length)
+  if (group) {
+    get('strong').textContent=title
+    get('.prepared span').textContent=en?records.length+' designs':'선택한 화면 '+records.length+'개'
+    get('.disclose').textContent=en?'Only selected versions and notes are available to connected MCP clients. Paste the request into your chat.':'연결한 MCP에는 선택한 버전과 메모만 공유돼요. 아래 내용을 기존 대화에 붙여 넣으세요.'
+  }
   get('#setup').onclick=()=>connect().catch(err=>feedback(status,errorText(err),true))
   get('#unpinNow').onclick=async()=>{
     try {await unpin(item);$('dialog').close()} catch(err) {feedback(status,errorText(err),true)}
@@ -139,7 +163,7 @@ export async function handoff({config,item,title,connect,unpin}) {
   const pref=sessionStorage.getItem('handoff')
   tabs(get('#sendTabs'),[['paste','Chat'],['cli','CLI'],['mcp','MCP']],kind=>{
     sessionStorage.setItem('handoff',kind)
-    text.value=requestText(kind,config,record,info)
+    text.value=group?groupRequest(kind,records,info,title):requestText(kind,record,info)
     text.scrollTop=0
     get('.sendTip').textContent=tips[kind]
     get('#copyRequest span').textContent=kind==='cli'?t('명령문 복사'):t('요청 복사')
@@ -150,7 +174,8 @@ export async function handoff({config,item,title,connect,unpin}) {
   if (pref==='mcp'||pref==='cli') get('#sendTabs [data-key='+pref+']').click()
   async function copyImage(combined) {
     picture.disabled=sheet.disabled=true
-    const image=window.sian('preview',{...ref(item),view:'marked'}).then(async url=>
+    const image=group?comparisonPng(records,combined,r=>window.sian('preview',{...ref(r),view:'marked'})):
+      window.sian('preview',{...ref(item),view:'marked'}).then(async url=>
       combined ? sheetPng(url,record) : (await fetch(url)).blob())
     feedback(status,t('이미지를 준비하고 있어요.'))
     try {

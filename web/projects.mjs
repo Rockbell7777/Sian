@@ -19,14 +19,15 @@ function group(list,field) {
 }
 const count=(n,singular,ko)=>en?n+' '+singular+(n===1?'':'s'):ko+' '+n+'개'
 
-export function projectCards(host,{rows,history,load,library,run,add,expanded}) {
+export function projectCards(host,{rows,history,load,library,run,add,expanded,compare}) {
   discardThumbnails(host)
   host.replaceChildren()
-  const projects=group(rows.filter(r=>r.project!=='sian-self'),'projectKey')
-  const versions=group(history.filter(v=>v.projectVersion),'projectKey')
+  const projects=group(rows.filter(r=>r.project!=='sian-self'),'groupKey')
+  const versions=group(history.filter(v=>v.projectVersion),'groupKey')
   let first=true
   for (const [key,items] of projects) {
-    const screens=group(items,'screen')
+    const screens=group(items.filter(r=>!r.comparisonId),'screen')
+    const sets=group(items.filter(r=>r.comparisonId),'comparisonId')
     const all=versions.get(key)||[]
     const byScreen=group(all,'screen')
     const card=el('details','projectCard')
@@ -35,12 +36,24 @@ export function projectCards(host,{rows,history,load,library,run,add,expanded}) 
     first=false
     const head=el('summary','projectHead')
     head.innerHTML=icon('folder')
-    const title=el('strong','',items[0].projectTitle)
+    const title=el('strong','',items[0].displayTitle)
     title.title=title.textContent
-    head.append(title,el('small','',count(screens.size,'screen','화면')+' · '+count(all.length,'version','버전')))
+    const status=all.length?count(all.length,'version','버전'):t('초안만 저장')
+    head.append(title,el('small','',count(screens.size+items.filter(r=>r.comparisonId).length,'screen','화면')+' · '+status))
     head.insertAdjacentHTML('beforeend',icon('down'))
     card.append(head)
     const body=el('div','projectScreens')
+    for(const [id,members] of sets) {
+      const row=members[0]
+      const button=el('button','resumeSet')
+      const image=el('b','')
+      image.innerHTML=icon('project')
+      button.append(image,el('span','',row.comparisonTitle),el('small','',count(members.length,'option','화면')),el('strong','',en?'Compare':'비교 열기'))
+      button.dataset.group=id
+      button.title=row.comparisonTitle
+      button.onclick=()=>compare(id,row.id)
+      body.append(button)
+    }
     for (const [name,scenes] of screens) {
       const row=scenes[0],records=byScreen.get(name)||[]
       const line=el('div','projectScreen')
@@ -67,7 +80,7 @@ export function projectCards(host,{rows,history,load,library,run,add,expanded}) 
     }
     card.append(body)
     const foot=el('div','projectFoot')
-    if (key!=='demo') {
+    if (items[0].projectKey!=='demo') {
       const more=el('button','addScreen',t('＋ 화면 추가'))
       more.onclick=()=>add(key)
       foot.append(more)

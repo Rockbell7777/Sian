@@ -11,7 +11,9 @@ export function cleanupReport(result) {
 export function cleanupDialog({confirm,sizeText,refresh}) {
   const dialog=$('cleanupDialog')
   const days=$('expiryDays'),mb=$('maxSize'),apply=$('applyCleanup')
-  let generation=0,preview
+  const group=$('cleanupGroup')
+  let generation=0,preview,groups
+  const owner=()=>Number(group.value)||undefined
   async function update() {
     const token=++generation
     apply.disabled=true
@@ -25,7 +27,7 @@ export function cleanupDialog({confirm,sizeText,refresh}) {
     }
     const rules={days:days.valueAsNumber,mb:mb.valueAsNumber}
     try {
-      const next=await window.sian('planCleanup',rules)
+      const next=await window.sian('planCleanup',{...rules,id:owner()})
       if (generation!==token || !dialog.open) return
       preview=next
       const {items,total,remaining,over}=next
@@ -50,8 +52,8 @@ export function cleanupDialog({confirm,sizeText,refresh}) {
     apply.disabled=true
     try {
       if (items.length && !await confirm(t('이전 버전을 삭제할까요?'),
-        count(items.length)+t('를 지금 삭제하고 이 세션을 열 때마다 같은 기준으로 정리합니다. 되돌릴 수 없어요.'),t('삭제'),true)) return
-      const result=await window.sian('applyCleanup',{rules,token})
+        count(items.length)+t('를 지금 삭제하고 선택한 범위에 같은 기준을 적용해요. 되돌릴 수 없어요.'),t('삭제'),true)) return
+      const result=await window.sian('applyCleanup',{rules,token,id:owner()})
       dialog.close()
       await refresh(cleanupReport(result)||t('정리 설정을 저장했어요.'))
     } catch(err) {
@@ -59,12 +61,35 @@ export function cleanupDialog({confirm,sizeText,refresh}) {
       $('cleanupSummary').textContent=errorText(err)
     } finally {apply.disabled=!preview}
   }
-  return async()=>{
-    const policy=await window.sian('retention')
-    days.value=policy.days
-    mb.value=policy.mb
-    $('cleanupSession').textContent=$('archiveSession').textContent
+  async function selectGroup() {
+    const token=++generation
+    apply.disabled=days.disabled=mb.disabled=true
+    preview=null
+    $('cleanupCandidates').replaceChildren()
+    $('cleanupSummary').textContent=''
+    $('cleanupWarning').hidden=true
+    $('cleanupProjects').textContent=[...groups.get(Number(group.value))].join(' · ')
+    try {
+      const policy=await window.sian('retention',{id:owner()})
+      if (token!==generation || !dialog.open) return
+      days.value=policy.days
+      mb.value=policy.mb
+      days.disabled=mb.disabled=false
+      await update()
+    } catch(err) {if (token===generation) $('cleanupSummary').textContent=errorText(err)}
+  }
+  group.onchange=selectGroup
+  return async index=>{
+    groups=index.groups
+    group.replaceChildren()
+    for (const [id,projects] of groups) {
+      const [first,...rest]=projects
+      const title=rest.length?first+(en?' +'+rest.length:' 외 '+rest.length+'개'):first||t('내 프로젝트')
+      group.add(new Option(title,String(id)))
+    }
+    $('cleanupTarget').hidden=groups.size<2
+    if (index.selected!==undefined) group.value=String(index.selected)
     dialog.showModal()
-    await update()
+    await selectGroup()
   }
 }

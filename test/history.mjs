@@ -5,7 +5,9 @@ await withBrowser('history',async({launch,store,save,step})=>{
   const empty=await launch()
   await empty.click('startLibrary')
   await empty.loc('archive').waitFor()
-  assert.match(await empty.loc('sceneList').textContent(),/아직/)
+  assert.match(await empty.loc('sceneList').textContent(),/아직 저장된 시안이 없어요/)
+  assert.equal(await empty.page.locator('#sessionDialog,#archiveSession,#findSession').count(),0)
+  assert.ok(await empty.loc('archive').isVisible())
   assert.equal(store.list().length,0)
   const app=await launch({startProject:'demo'})
   const {page,loc,click,point,ready,drag,saved,share}=app
@@ -151,10 +153,9 @@ await withBrowser('history',async({launch,store,save,step})=>{
   await mobile.click('closeManage')
   await mobile.click('currentPin')
   await imageReady(mobile.page)
-  const sessionShown=()=>mobile.loc('archiveSession').evaluate(el=>
-    el.clientHeight>0 && el.clientWidth>=el.scrollWidth && el.clientHeight>=el.scrollHeight &&
-    el.getBoundingClientRect().top>=document.querySelector('#archiveTitle').getBoundingClientRect().bottom)
-  assert.ok(await sessionShown())
+  const titleFits=()=>mobile.loc('archiveTitle').evaluate(el=>
+    el.clientHeight>0 && el.getBoundingClientRect().right<=document.querySelector('#archiveClose').getBoundingClientRect().left)
+  assert.ok(await titleFits())
   assert.ok(await mobile.loc('branch').evaluate(b=>parseFloat(getComputedStyle(b).borderWidth)>0 && b.querySelector('svg').getBoundingClientRect().width>0))
   await save('06-mobile-history')
   await mobile.loc('compareFrom').selectOption('1')
@@ -195,7 +196,7 @@ await withBrowser('history',async({launch,store,save,step})=>{
     const errors=await mobile.page.evaluate(()=>[...document.querySelectorAll('#archive,#versionContent,#versionScroll,#versionActions,#versionView,.viewOptions')].filter(el=>
       el.scrollWidth>el.clientWidth+1).map(el=>[el.id||el.className,el.scrollWidth-el.clientWidth]))
     assert.deepEqual(errors,[],width+' '+JSON.stringify(errors))
-    if (width<=650) assert.ok(await sessionShown())
+    if (width<=650) assert.ok(await titleFits())
     if (width===390 && height===480) await save('08-compact')
   }
   await mobile.click('archiveBack')

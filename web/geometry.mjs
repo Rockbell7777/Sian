@@ -1,8 +1,9 @@
 import {t,en} from './locale.mjs'
+import {appearanceLabel} from './appearance.mjs'
 export function round(n) { return Math.round(n * 10) / 10 }
 export function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)) }
 export function differs(e) {
-  return !!(e.drawing || e.copyOf || e.dx || e.dy || Math.abs(e.sx - 1) > .0001 || Math.abs(e.sy - 1) > .0001 || e.note.trim())
+  return !!(e.drawing || e.appearance || e.copyOf || e.dx || e.dy || Math.abs(e.sx - 1) > .0001 || Math.abs(e.sy - 1) > .0001 || e.note.trim())
 }
 export function dimensions(e) {
   return {x: round(e.box.x + e.dx), y: round(e.box.y + e.dy), w: round(e.box.w * e.sx), h: round(e.box.h * e.sy)}
@@ -47,19 +48,20 @@ export function movementParts(e,unit='') {
   if (e.dy) parts.push((e.dy > 0 ? t('아래 ') : t('위 ')) + amount(e.dy))
   return parts
 }
-export function summary(e,actual=e.final) {
+export function summary(e,actual=e.final,full=false) {
   if (e.drawing) return t('선 굵기')+' '+e.drawing.width+' px'
-  const parts = movementParts(e)
+  const parts = movementParts(e,e.appearance && full?'px':'')
   if (e.copyOf) parts.unshift(t('복제본'))
+  if (e.appearance) parts.push(appearanceLabel(e.appearance,en,full))
   if (Math.abs(e.sx-1) > .0001 || Math.abs(e.sy-1) > .0001) {
     const {w,h} = actual || dimensions(e)
-    parts.push(Math.round(w) + ' × ' + Math.round(h))
+    parts.push(Math.round(w) + ' × ' + Math.round(h)+(e.appearance && full?'px':''))
   }
   return parts.join(' · ') || t('메모')
 }
 
 export function sharedLabel(e) {
-  const desc=summary(e)
+  const desc=summary(e,e.final,true)
   if (desc===t('메모')) return ''
-  return desc+(e.drawing || desc===t('복제본')?'':' (px)')
+  return desc+(e.drawing || e.appearance || desc===t('복제본')?'':' (px)')
 }

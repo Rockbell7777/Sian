@@ -190,7 +190,7 @@ test('legacy upgrade preserves scenes and only pairs handoffs with matching edit
   check.close()
   const files=readdirSync(backups)
   assert.equal(files.length,1)
-  assert.match(files[0],/^review-before-v4-.*\.sqlite$/)
+  assert.match(files[0],/^review-before-v5-.*\.sqlite$/)
   const copy=new DatabaseSync(join(backups,files[0]),{readOnly:true})
   try {
     assert.equal(copy.prepare('PRAGMA user_version').get().user_version,0)

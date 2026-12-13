@@ -1,5 +1,6 @@
 import {t,en} from './locale.mjs'
 import {copies} from './copies.mjs'
+import {paintAppearance} from './appearance.mjs'
 import {drawingLayer} from './drawing.mjs'
 import {clamp, round} from './geometry.mjs'
 
@@ -78,7 +79,8 @@ export function rect(el) {
 
 export function scene(doc,canvas) {
   const map = new Map([...doc.querySelectorAll('[data-sian]')].map(n=>[Number(n.dataset.sian),n]))
-  const styles = new Map()
+  const styles = new WeakMap()
+  const texts=new Map()
   const applied = new Set()
   const original = new Map()
   let rendered=[]
@@ -90,7 +92,7 @@ export function scene(doc,canvas) {
     if (!original.has(id)) {
       // A child first selected after its parent moved must still point to
       // its unedited box. Measure once, restoring the layout before paint.
-      const restore=applied.size ? rendered : null
+      const restore=applied.size || texts.size ? rendered : null
       if (restore) reset()
       try {
         original.set(id, {
@@ -103,6 +105,8 @@ export function scene(doc,canvas) {
   }
 
   function reset() {
+    for (const [node,text] of texts) node.data=text
+    texts.clear()
     duplicates.detach()
     ink?.redraw([])
     for (const el of applied) {
@@ -165,7 +169,8 @@ export function scene(doc,canvas) {
     reset()
     // Document order puts a moved container before its children.
     rendered=[...edits].sort((a,b)=>a.id-b.id)
-    duplicates.paint(edits)
+    duplicates.paint(edits,(el,e)=>paintAppearance(el,e.appearance,set,texts))
+    for (const e of rendered) if (e.appearance && !e.copyOf && !e.drawing) paintAppearance(get(e.id),e.appearance,set,texts)
     for (const e of rendered) if (!e.drawing && !e.copyOf) transform(e)
     ink?.redraw(edits)
   }
@@ -176,7 +181,8 @@ export function scene(doc,canvas) {
     if (!compare) paint(result)
     return result
   }
-  return {ink,get, describe, paint, reset, rebase}
+  return {ink,get, describe, paint, reset, rebase,face:id=>duplicates.face(id)??get(id),
+    originalText:node=>texts.get(node)??node.data}
 }
 
 // A nearby control can fill a vacated slot. An enclosing panel is not a

@@ -23,6 +23,8 @@ h3 {font-size:13px}
 svg {display:block;flex:none}
 button,textarea,select,input {color:inherit;font:inherit}
 button, .device, .switcher {position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;cursor:pointer;border:0;background:transparent;border-radius:7px;padding:0 10px;height:34px;font-size:13px;font-weight:600;letter-spacing:-.25px;user-select:none;touch-action:manipulation}
+button,summary,.switcher,.device {-webkit-tap-highlight-color:transparent}
+summary:active {background:var(--tint)}
 button:enabled:hover,.switcher:hover,.device:hover {background:#f2f3f6}
 button:enabled:active {background:#eaeaf2}
 button:disabled {color:#acafba;cursor:default}

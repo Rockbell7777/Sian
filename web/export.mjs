@@ -33,7 +33,7 @@ window.showReview = async record => {
     const occupied=visible.map(item=>item.box)
     for (const {e,i,el,box} of visible) {
       const {x,y} = placePin(el,box,record.width,record.height,placed)
-      if (!e.drawing && !e.copyOf && differs({...e,note:''})) outline(e.box,'ghost',ghostStyle(e.box,box,1,occupied.filter(r=>r!==box)))
+      if (!e.drawing && !e.copyOf && differs({...e,note:'',appearance:undefined})) outline(e.box,'ghost',ghostStyle(e.box,box,1,occupied.filter(r=>r!==box)))
       if (!e.drawing && !e.copyOf) outline(box,'outline')
       const pin = document.createElement('div')
       pin.className = 'pin'

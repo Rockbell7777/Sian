@@ -44,6 +44,14 @@ try {
     await live.evaluate(()=>document.fonts.ready.then(()=>true))
     await page.waitForTimeout(400)
     limit('Mounting '+project.key)
+    // Compare the same animation frame. Serializing fonts and images can take
+    // long enough for the reference itself to drift past the pixel threshold.
+    // Only this isolated test frame is paused. The app captures live motion.
+    await live.evaluate(async()=>{
+      const animations=document.getAnimations().filter(a=>a.playState==='running')
+      for (const a of animations) a.pause()
+      await Promise.all(animations.map(a=>a.ready))
+    })
     const snap=await live.evaluate(captureDocument)
     const rects=await live.evaluate(()=>[...document.querySelectorAll('*')].map(el=>el.getBoundingClientRect().toJSON()))
     const info = await page.evaluate(async({snap,rects})=>{

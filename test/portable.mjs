@@ -82,15 +82,11 @@ await withBrowser('portable',async({launch,store,step,save,dir})=>{
   const mobile=await launch({mobile:true,startProject:'demo'})
   await mobile.ready()
   await mobile.click('project')
-  const sessionLabel=mobile.loc('sessionLabel')
-  assert.ok(await sessionLabel.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('#brandName').getBoundingClientRect().bottom
-    && el.clientWidth>=el.scrollWidth && el.clientHeight>0))
+  assert.equal(await mobile.page.locator('#sessionLabel').count(),0)
   await save('06-mobile-open')
   await mobile.page.setViewportSize({width:320,height:480})
-  await sessionLabel.evaluate(el=>{el.textContent='세션 '+'가'.repeat(64)})
   assert.ok(await mobile.loc('sourceDialog').evaluate(d=>d.clientWidth>=d.scrollWidth
-    && [...d.querySelectorAll('.openHead button, #sessionLabel')].every(el=>el.clientWidth>=el.scrollWidth && el.clientHeight>=el.scrollHeight)))
-  await sessionLabel.evaluate(el=>{el.textContent='세션 review'})
+    && [...d.querySelectorAll('.openHead button, #brandName')].every(el=>el.clientWidth>=el.scrollWidth && el.clientHeight>=el.scrollHeight)))
   await mobile.page.setViewportSize({width:390,height:844})
   await mobile.click('closeSource')
   await save('07-mobile-demo')

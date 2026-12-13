@@ -1,9 +1,11 @@
 import {t,en,errorText} from './locale.mjs'
 import {thumbnail,discardThumbnails} from './thumbnail.mjs'
 import {cleanupDialog} from './cleanup.mjs'
+import {readLibrary,cleanupGroups} from './sessions.mjs'
 import {editName} from './drawing.mjs'
 import {icon} from './icons.mjs'
 import {summary,round,movementParts} from './geometry.mjs'
+import {appearanceLabel} from './appearance.mjs'
 import {sourceLabel} from './launcher.mjs'
 
 const $=id=>document.getElementById(id)
@@ -35,6 +37,7 @@ const views={original:'원본',draft:'배치',marked:'번호 표시'}
 const locationText=e=>{
   if (!e) return t('원본')
   const parts=movementParts(e,'px')
+  if (e.appearance) parts.push(appearanceLabel(e.appearance,en,true))
   if (e.copyOf) parts.unshift(t('복제본'))
   if (e.annotation) parts.unshift(t('선 굵기')+' '+(e.annotation.width??e.width)+' px · '+(e.annotation.color??e.color))
   if(e.sx!==1 || e.sy!==1) parts.push(t('가로 ')+round(e.sx*100)+t('% · 세로 ')+round(e.sy*100)+'%')
@@ -142,7 +145,7 @@ function changes(data,from,to,implementation) {
   if (!data.edits.length) box.append(make('p',t('배치 변경 없이 남긴 장면이에요.'),'guide'))
   data.edits.forEach((e,i)=>{
     const row=make('div','','versionEntry')
-    const description=summary(e)
+    const description=summary(e,e.final,true)
     row.append(make('b',String(i+1)),make('strong',editName(e)))
     row.append(make('small',(e.visible?'':t('화면 밖 · '))+description))
     if (e.note.trim()) row.append(make('p',e.note))
@@ -182,38 +185,35 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
   const autoTitle=record=>record.kind==='backup'?t('복원 전 초안'):
     record.firstLabel?record.firstLabel+(record.count>1?' +'+(record.count-1):''):t('원본 장면')
   async function refresh() {
-    ;[rows,history,config.discussion]=await Promise.all([
-      window.sian('list'),window.sian('history'),window.sian('discussion')
-    ])
+    ;({rows,history}=await readLibrary())
+    const active=rows.find(row=>row.id===current())?.cleanupRef??0
+    const pins=new Set(rows.filter(row=>row.cleanupRef===active && row.pinned).map(row=>row.id))
+    config.discussion=history.find(record=>record.pinned && pins.has(record.id))
     if (en) {
       for (const record of history) {
         if (record.autoTitle) record.title=autoTitle(record)
       }
-      if (config.discussion) {
-        const view=history.find(v=>v.id===config.discussion.id && v.version===config.discussion.version)
-        if (view) config.discussion.title=view.title
-      }
     }
     notify(rows)
   }
-  const projectHistory=key=>history.filter(v=>v.projectKey===key)
-  const visibleVersions=()=>projectHistory(scene.projectKey).filter(v=>(!keepFilter() || v.kept) && (!$('filterScreen').value || v.screen===$('filterScreen').value))
+  const projectHistory=key=>history.filter(v=>v.groupKey===key)
+  const visibleVersions=()=>projectHistory(scene.groupKey).filter(v=>(!keepFilter() || v.kept) && (!$('filterScreen').value || v.screen===$('filterScreen').value))
   function manageButton(row,project) {
     const button=make('button','','manageItem')
     button.innerHTML=icon('more')
     button.title=(project?t('프로젝트'):en?'Scene':'시안')+t(' 관리 · 이름 변경과 기록 삭제')
-    button.setAttribute('aria-label',(project?row.projectTitle:numberOf(row.id))+t(' 관리'))
+    button.setAttribute('aria-label',(project?row.displayTitle:numberOf(row.id))+t(' 관리'))
     button.dataset.manage=project?'project':'scene'
     button.onclick=()=>manage(row,project)
     return button
   }
   function manage(row,project) {
     const sheet=$('manage'),field=$('manageName')
-    const group=rows.filter(r=>r.projectKey===row.projectKey)
+    const group=rows.filter(r=>r.groupKey===row.groupKey)
     $('manageTitle').textContent=project?t('프로젝트 관리'):numberOf(row.id)+t(' 관리')
-    $('manageInfo').textContent=project?recordSummary(group,projectHistory(row.projectKey)):
+    $('manageInfo').textContent=project?recordSummary(group,projectHistory(row.groupKey)):
       t('화면 이름이 같으면 버전 기록에서 함께 볼 수 있어요.')
-    const records=project?projectHistory(row.projectKey):sceneHistory(row.id)
+    const records=project?projectHistory(row.groupKey):sceneHistory(row.id)
     const count=records.filter(v=>v.kept).length
     $('manageUsage').textContent=t('장면과 이미지 ')+sizeOf(project?group:[row],records)+
       (count?t(' · 계속 보관 ')+count+t('개를 해제한 후 삭제할 수 있어요.'):'')
@@ -240,10 +240,10 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
   }
   async function erase(mode,row,version) {
     const all=mode==='project'
-    const group=rows.filter(r=>all?r.projectKey===row.projectKey:r.id===row.id)
+    const group=rows.filter(r=>all?r.groupKey===row.groupKey:r.id===row.id)
     const expected=group.map(r=>[r.id,r.revision,r.lastNumber,r.versions,r.pinned]).sort((a,b)=>a[0]-b[0])
-    const records=all?projectHistory(row.projectKey):sceneHistory(row.id)
-    const title=version?numberOf(row.id)+' · '+versionName(version):all?row.projectTitle+t('의 모든 기록'):numberOf(row.id)
+    const records=all?projectHistory(row.groupKey):sceneHistory(row.id)
+    const title=version?numberOf(row.id)+' · '+versionName(version):all?row.displayTitle+t('의 모든 기록'):numberOf(row.id)
     const what=version?t('이 기록과 저장된 비교 이미지가 삭제돼요. 현재 초안과 다른 버전은 남아요.'):
       recordSummary(group,records)+t('를 삭제해요. 프로젝트 연결은 유지돼요.')
     const revoke=group.some(s=>s.pinned && (!version || s.pinned===version.version))
@@ -252,7 +252,7 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     const outcome=await window.sian('remove',{mode,id:row.id,projectKey:row.projectKey,version:version?.version,expected})
     await refresh()
     await removed(outcome,rows,version)
-    if (version && projectHistory(row.projectKey).length) timeline(row.id)
+    if (version && projectHistory(row.groupKey).length) timeline(row.id)
     else list()
     message(outcome.pending?t('보관함에서 삭제했어요. 사용 중이거나 이동된 미리보기 파일은 남아 있을 수 있어요.'):t('선택한 기록을 삭제했어요.'),!!outcome.pending)
   }
@@ -268,14 +268,14 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     const filter=only.getAttribute('aria-pressed')==='true'
     const marked=new Set(kept.map(v=>v.id))
     $('usage').hidden=!rows.length
-    $('usage').querySelector('summary').textContent=t('이 세션의 장면과 이미지 · ')+sizeOf(rows,history)
+    $('usage').querySelector('summary').textContent=t('보관함 전체 · ')+sizeOf(rows,history)
     let found=0
     for (const row of rows) {
       if (filter && !marked.has(row.id)) continue
       if (q && ![name(row),row.projectTitle,row.screen,source(row)?.location||'','#'+row.id,
         ...sceneHistory(row.id).map(v=>versionName(v)+' '+v.title)].some(x=>x.toLowerCase().includes(q))) continue
-      if (!groups.has(row.projectKey)) groups.set(row.projectKey,[])
-      groups.get(row.projectKey).push(row)
+      if (!groups.has(row.groupKey)) groups.set(row.groupKey,[])
+      groups.get(row.groupKey).push(row)
       found++
     }
     const list=$('sceneList')
@@ -287,7 +287,7 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
       const top=make('div','','projectRow')
       const records=projectHistory(key)
       const versions=versionCount(records)
-      const title=make('strong',group[0].projectTitle)
+      const title=make('strong',group[0].displayTitle)
       title.title=title.textContent
       top.append(title)
       if (records.length) {
@@ -319,7 +319,7 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
         list.append(container)
       }
     }
-    if (!found) list.append(make('p',rows.length?t('조건에 맞는 시안이 없어요.'):t('아직 보관한 시안이 없어요. 요소를 옮기거나 메모를 남겨 보세요.'),'emptyList'))
+    if (!found) list.append(make('p',rows.length?t('조건에 맞는 시안이 없어요.'):t('아직 저장된 시안이 없어요.'),'emptyList'))
   }
   function list() {
     ++serial
@@ -334,14 +334,15 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     const currentPin=$('currentPin')
     currentPin.hidden=!pinned
     if (pinned) {
-      currentPin.querySelector('strong').textContent=pinned.projectTitle+' v'+pinned.projectVersion+' · '+pinned.screen+' · '+pinned.title
+      const project=rows.find(row=>row.id===pinned.id)
+      currentPin.querySelector('strong').textContent=project.displayTitle+' v'+pinned.projectVersion+' · '+pinned.screen+' · '+pinned.title
       currentPin.onclick=()=>timeline(pinned.id,pinned.version)
     }
     results()
   }
   const keepFilter=()=>$('keptHistory').getAttribute('aria-pressed')==='true'
   function filterFor(version,kept) {
-    const all=projectHistory(version.projectKey)
+    const all=projectHistory(version.groupKey)
     const only=$('keptHistory')
     only.hidden=!all.some(v=>v.kept)
     only.setAttribute('aria-pressed',String(kept && !only.hidden))
@@ -356,7 +357,7 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
   }
   function pairs(v) {
     if (!v.projectVersion) return []
-    return projectHistory(v.projectKey).filter(other=>other.projectVersion &&
+    return projectHistory(v.groupKey).filter(other=>other.projectVersion &&
       (other.resultOf===v.projectVersion || v.resultOf===other.projectVersion))
   }
   function showLinks() {
@@ -436,9 +437,9 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     $('backupHelp').hidden=!backup
     $('changePin').textContent=item.pinned?t('지정 해제'):t('토론 지정')
     $('changePin').className=item.pinned?'bordered':'primary'
-    $('changePin').title=item.pinned?t('이 세션의 MCP 읽기와 기본 토론 지정을 해제해요.'):t('이 버전의 메모와 이미지를 이 세션에 연결한 MCP에 제공해요.')
+    $('changePin').title=item.pinned?t('이 시안의 MCP 읽기와 토론 지정을 해제해요.'):t('이 시안에 연결한 MCP가 이 버전의 메모와 이미지를 읽을 수 있어요.')
     $('pinHelp').hidden=!item.pinned || backup
-    $('pinHelp').textContent=config.discussion?.shared?t('전달 방법'):t('MCP 허용')
+    $('pinHelp').textContent=item.shared?t('전달 방법'):t('MCP 허용')
   }
   function show() {
     const token=++serial
@@ -512,13 +513,13 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
   function timeline(id,version,kept=false) {
     scene=rows.find(r=>r.id===id)
     if (!scene) return list()
-    const all=projectHistory(scene.projectKey)
+    const all=projectHistory(scene.groupKey)
     if (!all.length) return list()
     dialog.classList.add('detail')
     back.hidden=$('versionView').hidden=false
     $('libraryView').hidden=true
-    $('archiveTitle').textContent=scene.projectTitle+t(' · 버전 기록')
-    $('archiveTitle').title=scene.projectTitle
+    $('archiveTitle').textContent=scene.displayTitle+t(' · 버전 기록')
+    $('archiveTitle').title=scene.displayTitle
     const target=all.find(v=>v.id===id && v.version===(version??scene.base)) || all[0]
     $('filterScreen').value=''
     filterFor(target,kept && target.kept)
@@ -531,7 +532,7 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     select(filtered.includes(item)?item:filtered[0])
   }
   $('keptHistory').onclick=()=>{
-    const next=keepFilter()?item:item.kept?item:projectHistory(scene.projectKey).find(v=>v.kept)
+    const next=keepFilter()?item:item.kept?item:projectHistory(scene.groupKey).find(v=>v.kept)
     filterFor(next,!keepFilter())
     select(next)
   }
@@ -545,7 +546,7 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     target.kept=await window.sian('keep',{...ref(target),enabled:!target.kept})
     filterFor(target,keepFilter())
     if (keepFilter() && !target.kept) {
-      const next=visibleVersions()[0]||projectHistory(scene.projectKey).find(v=>v.kept)
+      const next=visibleVersions()[0]||projectHistory(scene.groupKey).find(v=>v.kept)
       filterFor(next,true)
       select(next)
     } else select(target)
@@ -571,7 +572,7 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     const renamed=await window.sian('rename',{...ref(item),title})
     if (en && !title.trim()) renamed.title=autoTitle(item)
     Object.assign(item,renamed)
-    if (item.pinned) Object.assign(config.discussion,renamed)
+    if (config.discussion?.id===item.id && item.pinned) Object.assign(config.discussion,renamed)
     rail()
     header()
     notify()
@@ -587,17 +588,17 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
   $('changePin').onclick=run(async()=>{
     const target=ref(item),pin=!item.pinned
     if (pin) {
-      const prompt=t('이 세션에 연결한 MCP가 이 버전의 이미지와 메모를 읽을 수 있어요. 기존 토론 대상은 바뀌고 편집 중인 초안은 유지돼요.')
+      const prompt=t('이 시안에 연결한 MCP가 이 버전의 이미지와 메모를 읽을 수 있어요. 해당 연결의 토론 대상만 바뀌고 초안은 유지돼요.')
       if (!await confirm(versionName(item)+t('을 토론할까요?'),prompt,t('토론 지정'),true)) return
       await window.sian('pin',target)
     } else await window.sian('unpin',target)
     await refresh()
     timeline(target.id,target.version)
-    message(pin?t('현재 토론 대상으로 지정했어요.'):t('토론 지정을 해제했어요. 이 세션의 MCP 읽기도 중지됐어요.'))
+    message(pin?t('현재 토론 대상으로 지정했어요.'):t('토론 지정을 해제하고 이 버전의 MCP 읽기를 중지했어요.'))
   })
   $('pinHelp').onclick=run(async()=>{
     const target=ref(item)
-    if (!config.discussion?.shared) {
+    if (!item.shared) {
       if (!await confirm(t('이 버전을 MCP에 연결할까요?'),t('연결한 MCP에서 이 버전의 메모와 이미지를 읽을 수 있어요.'),t('연결'),true)) return
       await window.sian('pin',target)
     }
@@ -607,7 +608,7 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     timeline(target.id,target.version)
   })
   const cleanup=cleanupDialog({sizeText,confirm,refresh:async text=>{await refresh();list();message(text)}})
-  $('cleanup').onclick=()=>cleanup().catch(err=>message(errorText(err),true))
+  $('cleanup').onclick=()=>cleanup(cleanupGroups(rows,current())).catch(err=>message(errorText(err),true))
   $('archiveClose').onclick=()=>dialog.close()
   // Opening a version can create its first set of preview images. Read their
   // sizes again when returning to the library, including changes in other windows.
@@ -625,7 +626,6 @@ export function createLibrary({config,numberOf,titleOf,current,load,notify,confi
     query.value=''
     $('keptOnly').setAttribute('aria-pressed','false')
     $('usage').open=false
-    $('archiveSession').title=$('archiveSession').textContent=t('세션 ')+config.session
     list()
     dialog.showModal()
     if (id) timeline(id,version)

@@ -74,7 +74,7 @@ function checkDocs(base,files) {
 checkDocs(source,sourceFiles)
 checkDocs(app,releaseDocs)
 checkDocs(extension,['README.md'])
-for (const file of sourceFiles.filter(f=>!(/\.(?:png|ico)$/i.test(f)))) {
+for (const file of sourceFiles.filter(f=>!(/\.(?:png|ico|gif)$/i.test(f)))) {
   const contents=readFileSync(join(source,file),'utf8').replaceAll('\\','/').toLowerCase()
   assert.ok(!contents.includes(home.replaceAll('\\','/').toLowerCase()),'local path in '+file)
 }

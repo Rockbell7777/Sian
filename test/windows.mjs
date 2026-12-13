@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {spawn,spawnSync} from 'node:child_process'
 import {once} from 'node:events'
+import {createServer} from 'node:http'
 import {mkdirSync,mkdtempSync,copyFileSync,readFileSync,readdirSync,writeFileSync,existsSync} from 'node:fs'
 import {basename,dirname,join,relative} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
@@ -25,6 +26,9 @@ delete env.SIAN_EXE
 const launchOptions={cwd:install,env,encoding:'utf8',windowsHide:true,timeout:25000}
 function run(...args) {
   const result=spawnSync(exe,args,launchOptions)
+  // A launcher can exit successfully while a descendant still holds its
+  // pipes, so a timed-out synchronous caller may see both status 0 and error.
+  assert.ifError(result.error)
   assert.equal(result.status,0,String(result.error||result.stderr))
   return result.stdout.trim()
 }
@@ -54,6 +58,7 @@ assert.equal(run('--version'),version)
 assert.ok(run('--help').includes(exeName))
 const guide=run('--guide')
 assert.match(guide,/open demo/)
+assert.match(guide,/홈과 보관함에서 화면을 바로/)
 assert.ok(guide.includes("& '"+exe+"' open "))
 assert.ok(guide.includes("--json --data-dir '"+env.SIAN_DATA_DIR+"'"))
 assert.equal(json('capabilities').version,version)
@@ -188,6 +193,9 @@ if (process.argv.includes('--window')) {
       assert.equal(untouched.windowPid,otherPid)
       assert.equal(untouched.mode,'edit')
       assert.ok(untouched.id)
+      assert.deepEqual(json('list'),[])
+      assert.deepEqual(json('list','--session','preview').map(x=>x.id),[untouched.id])
+      assert.ok(!json('list','--session','window').some(x=>x.id===untouched.id))
       console.log('OK separate preview session opens its own WebView2 window and leaves the first scene open')
     } finally {
       windows(true,preview)
@@ -229,6 +237,71 @@ if (process.argv.includes('--window')) {
     console.log('OK test window closed')
   }
 
+  // A plain double-click must surface the library when an agent has saved
+  // its own project, even if this connection has a draft to resume.
+  const base=storage(env.SIAN_DATA_DIR,'web')
+  let local
+  try {
+    local=base.save({project:'demo',width:640,height:480,edits:[],snapshot:{
+      html:'<!doctype html><html data-sian="0"><body data-sian="1">로컬 초안</body></html>',
+      scrollX:0,scrollY:0,dialogs:[],scroll:[],warnings:[]}})
+  } finally {base.close()}
+  const plain=spawn(exe,[],{cwd:install,env,windowsHide:true})
+  const plainClosed=once(plain,'close')
+  plain.stdout.resume()
+  plain.stderr.on('data',s=>problem+=s)
+  try {
+    const pid=await find(' — 홈',plain)
+    const resume=json('open','--session','web')
+    assert.equal(resume.status,'focused')
+    assert.equal(resume.mode,'edit')
+    assert.equal(resume.windowPid,pid)
+    assert.equal(resume.id,local.id)
+    assert.equal(await find('여행 노트',plain),pid)
+    assert.equal(json('read','--session',session).id,result.id)
+    console.log('OK plain EXE starts on unified Home, explicit CLI resume selects its original draft in the same window')
+  } finally {
+    windows(true,plain)
+    const [exit]=await plainClosed
+    assert.equal(exit,0,problem || 'The default test window did not close normally.')
+  }
+  // Keep a local page waiting until the test's own native window has been
+  // asked to close. A fast machine must exercise the same startup race.
+  const requested=Promise.withResolvers()
+  const server=createServer((req,res)=>{
+    if (req.url==='/') requested.resolve(res)
+    else res.writeHead(404).end()
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const url='http://127.0.0.1:'+server.address().port+'/'
+  const early=spawn(exe,['open',url,'--session','early'],{cwd:install,env,windowsHide:true})
+  const ended=once(early,'close')
+  early.stdout.resume()
+  early.stderr.on('data',s=>problem+=s)
+  try {
+    const response=await Promise.race([requested.promise,ended.then(()=>null),delay(25000,null,{ref:false})])
+    assert.ok(response,problem || 'The isolated preview did not request its document')
+    assert.equal(windows(true,early).length,1)
+    await delay(250)
+    response.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(body)
+    const [exit]=await Promise.race([ended,delay(15000,[-1],{ref:false})])
+    assert.equal(exit,0,problem || 'Early close did not complete normally')
+    const reader=storage(env.SIAN_DATA_DIR,'early',{readOnly:true})
+    try {
+      assert.equal(reader.list().length,1)
+      assert.deepEqual(reader.get().edits,[])
+      assert.match(reader.get().snapshot.html,/검증용 화면/)
+      assert.equal(reader.history().length,0)
+      assert.ok(!reader.currentDiscussion())
+    } finally {reader.close()}
+    console.log('OK close during first load waits for one untouched local draft')
+  } finally {
+    server.close()
+    server.closeAllConnections()
+    if (early.exitCode===null) windows(true,early)
+  }
+
   // Simulate a local agent's first use. No installed Node, MCP configuration
   // or project metadata. Wait only for this private runtime's host on cleanup.
   try {
@@ -256,6 +329,45 @@ if (process.argv.includes('--window')) {
     assert.deepEqual(json('history','--session','agent'),[])
     assert.equal(readFileSync(sample,'utf8'),body)
     console.log('OK first-run open --json returns, reuses the same native session and groups two named screens without modifying HTML')
+    const files=['첫 후보','두 번째','셋째','다음 후보'].map((name,i)=>{
+      const file=join(install,name+'.html')
+      writeFileSync(file,body.replace('검증용 화면','새 화면 '+i))
+      return file
+    })
+    const name='장바구니 비교'
+    const compare=(...args)=>JSON.parse(run('compare',...args,'--session','agent','--json'))
+    const batch=compare('--name',name,'--original-id',String(a.id),...files.slice(0,3))
+    assert.equal(batch.windowPid,a.windowPid)
+    assert.equal(batch.status,'focused')
+    assert.equal(batch.mode,'compare')
+    assert.equal(batch.projectKey,a.projectKey)
+    assert.deepEqual(batch.candidates.map(c=>c.screen),['원본','첫 후보','두 번째','셋째'])
+    assert.equal(batch.candidates[0].original,true)
+    assert.notEqual(batch.candidates[0].id,a.id)
+    const extra=compare('--group',batch.group,files[3],'--label','정렬 우선')
+    assert.equal(extra.windowPid,a.windowPid)
+    assert.equal(extra.candidates.at(-1).screen,'정렬 우선')
+    assert.deepEqual(extra.candidates.slice(0,-1),batch.candidates)
+    const back=open('--project',a.projectKey,'--screen','일반 편집')
+    assert.equal(back.mode,'edit')
+    assert.equal(back.windowPid,a.windowPid)
+    const reopened=compare('--group',batch.group)
+    assert.equal(reopened.windowPid,a.windowPid)
+    assert.deepEqual(reopened.candidates,extra.candidates)
+    const standalone=json('compare','--original',sample,...files.slice(0,3),'--size','960x640','--session','fresh')
+    assert.equal(standalone.status,'opened')
+    assert.equal(standalone.mode,'compare')
+    assert.equal(standalone.candidates.length,4)
+    assert.ok(standalone.candidates.every(c=>c.width===960 && c.height===640))
+    assert.notEqual(standalone.windowPid,a.windowPid)
+    const own=storage(env.SIAN_DATA_DIR,'agent',{readOnly:true})
+    try {
+      assert.equal(own.list().length,8)
+      assert.equal(own.currentDiscussion(),null)
+      assert.equal(own.get(a.id).edits.length,0)
+    } finally {own.close()}
+    assert.equal(readFileSync(sample,'utf8'),body)
+    console.log('OK compare on first launch, reuse, append, switch to single edit and reopen, isolated on-disk scenes')
   } finally {
     const cleanup=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',[
       "$ErrorActionPreference='Stop'",

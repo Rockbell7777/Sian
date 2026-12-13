@@ -18,6 +18,7 @@ npm.cmd start
 node review.mjs --guide
 node review.mjs --capabilities
 node review.mjs open demo
+node review.mjs compare --original current.html A.html B.html C.html --name '장바구니' --json
 node review.mjs open demo --edge --session fallback
 node review.mjs open http://localhost:5173/orders --screen "주문" --new-project "스토어" --session shop --json
 node review.mjs open "C:\work\sample\index.html"
@@ -49,10 +50,11 @@ HTML을 열면 해당 폴더와 하위 폴더의 필요한 정적 리소스만 �
 | 명령 | 검사 범위 |
 |---|---|
 | `npm.cmd test` | 좌표, 저장·복원, 구버전 백업·이관과 실패 처리, 입력 범위, CLI와 실제 MCP 클라이언트의 stdio 요청 |
-| `npm.cmd run verify` | 전용 Edge에서 무편집 초안 복원, 동일 화면 중복 방지, 저장 실패와 재시도, 처음 열기, 파일과 로컬 서버, 연결 실패 복구, 경로 검색, 스크롤바, 중첩된 요소와 내보내기 좌표, 터치 에뮬레이션, 프로젝트별 비교·삭제, 계속 보관, 반영 결과, 뒤로 가기, 구버전 장면 호환, 단축키 검색·변경·복원, 한국어·영어 전환, 전달 UI, 계층 메뉴, 사본 편집, 그리기, 첫 사용, 화면 필터와 자동 정리 |
-| `npm.cmd run test:view` | 테스트 전용 WebView2 호스트에서 창 아이콘 대조, 포인터·키 입력 합성, Alt+좌우, 복제, 토론 이미지, 장면 가져오기 취소, 닫는 중 메모 저장과 PNG 캡처 |
+| `npm.cmd run verify` | 전용 Edge에서 무편집 초안 복원, 프로젝트 통합 목록과 동명 프로젝트 구분, 다른 세션의 화면 열기와 검색, 동일 화면 중복 방지, 저장 실패와 재시도, 처음 열기, 파일과 로컬 서버, 연결 실패 복구, 경로 검색, 스크롤바, 중첩된 요소와 내보내기 좌표, 터치 에뮬레이션, 프로젝트별 비교·삭제, 계속 보관, 반영 결과, 뒤로 가기, 구버전 장면 호환, 단축키 검색·변경·복원, 한국어·영어 전환, 전달 UI, 계층 메뉴, 사본 편집, 그리기, 첫 사용, 화면 필터와 자동 정리 |
+| `npm.cmd run test:view` | 테스트 전용 WebView2 호스트에서 다른 세션의 초안 열기와 같은 창에서 저장, 창 아이콘 대조, 포인터·키 입력 합성, Alt+좌우, 복제, 토론 이미지, 장면 가져오기 취소, 닫는 중 메모 저장과 PNG 캡처 |
 | `npm.cmd run test:tabs` | 빈 Edge 프로필의 실제 확장과 로컬 모의 페이지로 입력값 제외, 붙여넣기, 파일 가져오기, 반영본 비교 검사 |
-| `npm.cmd run fidelity` | 예제와 등록한 화면의 원본과 고정본에서 요소 위치·픽셀 차이 비교 |
+| `npm.cmd run verify:design` | 여러 후보와 반영본 등록, 터치·키보드 비교, 독립 편집·버전 복원, 문구와 스타일, 주변 밀기, 선택한 화면 전달 및 재실행. `verify`에도 포함됩니다. |
+| `npm.cmd run fidelity` | 격리된 테스트 화면의 애니메이션을 같은 시점에 멈춘 뒤 원본과 고정본의 위치와 픽셀을 대조합니다. 위치 오차 1px 이내, 픽셀 차이 1% 미만을 확인합니다. |
 | `npm.cmd run story` | 예제의 두 요소를 옮긴 뒤 기록과 소개용 PNG 생성 |
 
 검증 데이터와 이미지는 `.temp`에 남습니다. 사용자가 열어 둔 브라우저와 보관함을 쓰지 않습니다. 클립보드 검사는 테스트 페이지에서만 대체 구현을 사용합니다.
@@ -70,16 +72,16 @@ npm.cmd run package:win
 npm.cmd run test:package
 ```
 
-1. `build:win`은 명시한 실행 파일과 의존성 목록으로 EXE를 빌드합니다. 소스 옆의 개발용 사본은 직전 빌드와 일치할 때만 갱신합니다.
+1. `build:win`은 명시한 실행 파일과 의존성 목록으로 EXE를 빌드합니다. 소스 폴더에는 최신 `Sian.exe`를 두고 버전별 사본은 `versions/Sian-1.5.0.exe`처럼 보관합니다. 기존 `Sian.exe`는 직전 빌드와 일치할 때만 갱신합니다. 평소에는 소스 폴더의 `Sian.exe`를 사용하세요. 하위 폴더의 보관본은 다른 데이터 폴더를 사용할 수 있습니다.
 2. `test:win`은 경로에 한글과 공백이 있는 격리 폴더에서 실행합니다. `--window`는 실제 테스트용 창을 띄워 같은 세션은 숨기거나 최소화한 기존 창을 복원하고 다른 세션은 별도 창을 여는지 확인합니다. 테스트용 WebView2에 `--no-sandbox`나 원격 디버깅 포트 옵션이 없는지 확인하고 네이티브 창 제목과 두 크기의 아이콘을 검사합니다. HTML과 `.sian` 파일을 기존 창으로 전달한 뒤 닫습니다. 로컬 코딩 도구가 `open --json`으로 이름을 붙인 두 화면을 같은 프로젝트에 여는 동작도 확인합니다. `npm.cmd run test:win -- --window --taskbar`는 Windows 접근성 API로 테스트 파일의 작업표시줄 버튼 이름도 대조합니다. 그룹화 등으로 개별 버튼이 노출되지 않는 환경에서는 이 단계만 `SKIP`으로 표시합니다.
 3. `package:win`은 빌드 당시와 소스가 일치하는지 확인하고 아래 파일을 `dist`에 만듭니다. 전체 작업 폴더를 압축하지 마세요.
 4. `test:package`는 아카이브를 별도 폴더에 풀어 파일 목록과 해시를 대조하고 확장의 실행 경로로 테스트용 토론을 읽습니다.
 
 | 배포 파일 | 용도 |
 |---|---|
-| `Sian-1.4.2-win-x64.zip` | 앱, CLI, MCP 서버가 포함된 EXE, 시작 안내, 제3자 고지와 선택 사항인 `web/tab` 폴더 |
-| `Sian-1.4.2-win-x64.mcpb` | [MCP Bundle](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) 형식의 선택적 Windows 데스크톱 확장 |
-| `Sian-1.4.2-source.zip` | 소스, 예시 PNG, 잠금 파일, 문서와 독립 실행 가능한 검사 |
+| `Sian-1.5.0-win-x64.zip` | 앱, CLI, MCP 서버가 포함된 EXE, 시작 안내, 제3자 고지와 선택 사항인 `web/tab` 폴더 |
+| `Sian-1.5.0-win-x64.mcpb` | [MCP Bundle](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) 형식의 선택적 Windows 데스크톱 확장 |
+| `Sian-1.5.0-source.zip` | 소스, 예시 PNG와 GIF, 잠금 파일, 문서와 독립 실행 가능한 검사 |
 | `SHA256SUMS.txt` | 세 배포 파일과 내부 EXE의 SHA-256 |
 
 빌드 결과는 서명되지 않습니다. 체크섬은 같은 파일인지 대조하기 위한 값입니다. [공식 릴리스](https://github.com/Rockbell7777/Sian/releases)에 첨부할 때는 위 파일만 선별합니다. 개인 설정, 개발 DB, 기존 Git 이력, 테스트 기록은 배포 대상에서 제외합니다.

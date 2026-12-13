@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import {fork} from 'node:child_process'
 import {basename} from 'node:path'
 import {capabilities,guide,openLabels,knownProject} from './lib/guide.mjs'
 import {inspect,formatResult} from './lib/inspect.mjs'
@@ -13,15 +12,18 @@ import { once } from 'node:events'
 import { projects } from './lib/projects.mjs'
 import { parseSource,sceneFile } from './lib/sources.mjs'
 import { runtime,connection,version,brand } from './lib/runtime.mjs'
-import { openWindow, offerSceneFile, renderReview } from './lib/browser.mjs'
+import { openWindow, offerSceneFile, renderReview, launchWithReply } from './lib/browser.mjs'
 import { storage, sessionKey } from './lib/store.mjs'
+import {comparisonInput} from './lib/candidates.mjs'
 
-let opts,verb,project,session,dataDir,track
+let opts,verb,project,session,dataDir,track,comparison
 function argumentsFor(args) {
   if(args.length===1 && ['--version','-v'].includes(args[0])) args=['version']
   return parseArgs({args,allowPositionals:true,options:{
   guide:{type:'boolean'},capabilities:{type:'boolean'},'new-project':{type:'string'},screen:{type:'string'},
-  edge:{type:'boolean'},session:{type:'string',default:'web'}, id:{type:'string'}, json:{type:'boolean'},
+  name:{type:'string'},label:{type:'string',multiple:true},original:{type:'string'},'original-id':{type:'string'},
+  group:{type:'string'},size:{type:'string'},
+  edge:{type:'boolean'},session:{type:'string'}, id:{type:'string'}, json:{type:'boolean'},
   version:{type:'string'},from:{type:'string'},draft:{type:'boolean'},
   project:{type:'string'},'project-version':{type:'string'},'from-project-version':{type:'string'},
     format:{type:'string'},'data-dir':{type:'string'},help:{type:'boolean',short:'h'}
@@ -32,6 +34,8 @@ const entry=process.env.SIAN_EXE?'.\\'+basename(process.env.SIAN_EXE):'node revi
 const usage = `${brand.name} ${version} · ${brand.tagline}
   node review.mjs open [demo|주소|HTML·.sian 경로]  편집창 열기 또는 기존 창 활성화
   node review.mjs open <경로> --screen "장면 이름" [--project 키 | --new-project 이름] --json
+  node review.mjs compare A.html B.html C.html [--original 원본.html | --original-id 번호] [--name 묶음] [--size 1280x800] --json
+  node review.mjs compare --group 묶음ID [추가후보.html] --json    비교 묶음 열기 또는 추가
   node review.mjs --guide                     AI와 시작하기 / Local agent instructions
   node review.mjs --capabilities              지원 입력과 명령 예시 (JSON)
   node review.mjs sources [--id 번호]          열 수 있는 화면 또는 저장 당시의 원본 위치
@@ -64,83 +68,80 @@ async function focusOrListen(onFocus) {
     socket.on('data',chunk=>{
       if (handled) return
       request+=chunk
-      if (request.length>8192) return socket.destroy()
+      if (request.length>65536) return socket.destroy()
       if (!request.includes('\n')) return
       handled=true
       socket.setTimeout(50000)
-      let p=request.split('\n')[0].trim(),labels
+      let p=request.split('\n')[0].trim(),labels,batch
       const structured=p.startsWith('{')
       try {
         if (structured) {
           const value=JSON.parse(p)
           if (typeof value.input!=='string') throw Error()
           p=value.input
+          if (value.comparison) {
+            if (p || value.track) throw Error()
+            batch=comparisonInput(value.comparison)
+            socket.setTimeout(420000)
+          }
           labels=openLabels(p,value.track)
         }
         if (p && !projects().some(row=>row.key===p) && !sceneFile(p)) parseSource(p)
       } catch {return socket.end('invalid')}
-      onFocus(p,labels).then(info=>socket.end(structured?JSON.stringify({ok:true,...info}):'ok'),()=>socket.end('busy'))
+      onFocus(p,labels,structured,batch).then(info=>socket.end(structured?JSON.stringify({ok:true,...info}):'ok'),err=>socket.end(batch?JSON.stringify({error:err.message}):'busy'))
     })
   })
   server.listen(endpoint)
   try {await once(server,'listening');return server}
   catch(err) {if(err.code!=='EADDRINUSE')throw err}
   const client = createConnection(endpoint)
-  client.setTimeout(52000,()=>client.destroy(new Error('열린 창이 응답하지 않아요.')))
+  client.setTimeout(comparison?425000:52000,()=>client.destroy(new Error('열린 창이 응답하지 않아요.')))
   await once(client,'connect')
-  client.write((track || opts.values.json?JSON.stringify({input:project||'',track}):project||'')+'\n')
+  const structured=comparison || track || opts.values.json || (!project && opts.values.session)
+  client.write((structured?JSON.stringify({input:project||'',track,comparison}):project||'')+'\n')
   let reply=''
   for await (const chunk of client) reply+=chunk.toString()
   const info=reply.startsWith('{')?JSON.parse(reply):null
+  if (info?.error) throw Error(info.error)
   if (!info?.ok && reply!=='ok') throw new Error('기존 창에서 열린 대화상자나 진행 중인 작업을 확인해 주세요.')
   opened('focused',info)
   return null
 }
 
-// Return a bounded, machine-readable acknowledgement to the original AI
-// session. The window owner exits when the user closes this one visible UI.
-async function launchWithReply() {
-  const child=fork(process.argv[1],process.argv.slice(2),{
-    execArgv:[],stdio:['ignore','ignore','ignore','ipc'],windowsHide:true,detached:true
-  })
-  try {
-    const result=await new Promise((resolve,reject)=>{
-      child.once('message',resolve)
-      child.once('error',reject)
-      child.once('exit',()=>reject(Error('시안 창에서 응답을 받지 못했어요.')))
-    })
-    if (result.error) throw Error(result.error)
-    console.log(JSON.stringify(result))
-  } finally {
-    if (child.connected) child.disconnect()
-    child.unref()
-  }
-}
 function opened(status,info) {
   if (opts.values.json) process.send?.({ok:true,status,session,...info})
   else console.log(status==='focused'?'기존 시안 창을 활성화했어요.':'시안 창을 열었습니다. 세션 '+session)
 }
 async function open() {
-  track=openLabels(project,{newTitle:opts.values['new-project'],projectKey:opts.values.project,screen:opts.values.screen})
+  if (verb==='compare') {
+    const v=opts.values
+    comparison=comparisonInput({files:opts.positionals.slice(1),name:v.name,labels:v.label,original:v.original,
+      originalId:v['original-id'],size:v.size,group:v.group,project:v.project,newTitle:v['new-project']})
+    project=undefined
+  } else track=openLabels(project,{newTitle:opts.values['new-project'],projectKey:opts.values.project,screen:opts.values.screen})
   const scene=sceneFile(project)
   if (project && !projects().some(p=>p.key===project)) project=scene||parseSource(project).location
   await mkdir(dataDir,{recursive:true})
   let active, store
   const ready=Promise.withResolvers()
   const state=async()=>({...await active.page.evaluate(()=>window.sianWindow()),windowPid:active.page.pid})
-  const pipe=await focusOrListen(async (key,labels)=>{
+  const showBatch=batch=>active.page.openComparison?active.page.openComparison(batch):active.page.evaluate(value=>window.openComparison(value),batch)
+  const pipe=await focusOrListen(async (key,labels,structured,batch)=>{
     if (!await ready.promise) throw new Error('창을 열 수 없어요.')
     await active.page.bringToFront()
+    if (batch) return {...await showBatch(batch),windowPid:active.page.pid}
     if (sceneFile(key)) await offerSceneFile(active.page,key)
     else if (key) await active.page.evaluate(({key,track})=>window.showProject(key,track),{key,track:knownProject(store,labels)})
+    else if (structured) await active.page.evaluate(()=>window.resumeProject())
     return state()
   })
   if (!pipe) return
   try {
     store=storage(dataDir,session)
-    active=await openWindow({store,session,track:knownProject(store,track),edge:opts.values.edge,startProject:scene?undefined:project})
+    active=await openWindow({store,session,track:knownProject(store,track),edge:opts.values.edge,startProject:scene?undefined:project,
+      comparing:!!comparison,showHome:!project && !opts.values.session && !opts.values.json})
     if (scene) await offerSceneFile(active.page,scene)
-    const result=opts.values.json?await state():null
+    const result=comparison?{...await showBatch(comparison),windowPid:active.page.pid}:opts.values.json?await state():null
     if (result && project && !scene && result.mode==='home') {
       const message=await active.page.evaluate(()=>document.getElementById('sourceError').textContent)
       throw new Error(message || '원본을 열 수 없어요.')
@@ -163,9 +164,11 @@ try {
   opts=argumentsFor(process.argv.slice(2))
   ;[verb='open',project] = opts.positionals
   if (opts.positionals.length===1 && /\.(?:html?|sian)$/i.test(verb)) {project=verb;verb='open'}
-  session=sessionKey(opts.values.session)
+  session=sessionKey(opts.values.session??'web')
   dataDir=runtime({...process.env,SIAN_DATA_DIR:opts.values['data-dir']??process.env.SIAN_DATA_DIR}).dataDir
-  if(opts.positionals.length>(verb==='open'?2:1)) throw new Error('불필요한 인수가 있어요. --help로 명령을 확인하세요.')
+  if(verb!=='compare' && opts.positionals.length>(verb==='open'?2:1)) throw new Error('불필요한 인수가 있어요. --help로 명령을 확인하세요.')
+  if(verb!=='compare' && ['name','label','original','original-id','size','group'].some(k=>k in opts.values)) throw Error('비교 옵션은 compare 명령에서만 쓸 수 있어요.')
+  if(verb==='compare' && Object.keys(opts.values).some(k=>!['name','label','original','original-id','size','group','session','json','edge','project','new-project','data-dir','help'].includes(k))) throw Error('compare 옵션을 확인하세요.')
   if(verb!=='connect' && opts.values.format) throw new Error('--format은 connect에서만 사용할 수 있어요.')
   if(opts.values.capabilities || verb==='capabilities' || (opts.values.help || verb==='help' || opts.values.guide || verb==='guide') && opts.values.json)
     console.log(JSON.stringify(capabilities(session),null,2))
@@ -205,7 +208,10 @@ try {
     if(!['json','codex','stdio'].includes(format)) throw new Error('연결 설정 형식은 json, codex, stdio 중에서 선택하세요.')
     console.log(format==='codex'?codex:format==='stdio'?JSON.stringify(entry,null,2):json)
   }
-  else if(verb==='open') await (opts.values.json && !process.send?launchWithReply():open())
+  else if(verb==='open' || verb==='compare') {
+    if (opts.values.json && !process.send) console.log(JSON.stringify(await launchWithReply(process.argv.slice(2))))
+    else await open()
+  }
   else if(['list','history','read','info','diff'].includes(verb)) {
     const result=await inspect({verb,options:opts.values,session,dataDir,render:renderReview})
     console.log(opts.values.json ? JSON.stringify(result,null,2) : formatResult(verb,result,name))

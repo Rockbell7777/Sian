@@ -8,8 +8,10 @@ import {home,brand,version} from '../lib/runtime.mjs'
 // commits, recent inputs, profiles, DBs and generated previews never belong here.
 export const appFiles=[
   'brand.json','review.mjs','package.json','LICENSE',
-  ...'browser desktop guide inspect mcp projects removal retention reviews runtime sources store timeline versions'.split(' ').map(s=>'lib/'+s+'.mjs'),
-  ...'app cleanup connect copies drawing export freeze geometry icons import keymap keys launcher layers library locale projects scene scroll sheet thumbnail welcome tab/capture'.split(' ').map(s=>'web/'+s+'.mjs'),
+  ...'browser candidates comparisons desktop guide inspect mcp projects removal retention reviews runtime sources store timeline versions'.split(' ').map(s=>'lib/'+s+'.mjs'),
+  ...'appearance brief comparisons inspector push'.split(' ').map(s=>'web/'+s+'.mjs'),
+  'web/comparisons.css',
+  ...'app cleanup connect copies drawing export freeze geometry icons import keymap keys launcher layers library locale projects scene scroll sessions sheet thumbnail welcome tab/capture'.split(' ').map(s=>'web/'+s+'.mjs'),
   'web/dialogs.css','web/keys.css','web/library.css','web/style.css','web/demo.html','web/export.html','web/index.html','web/logo.svg'
 ]
 export const pkg=JSON.parse(readFileSync(join(home,'package-lock.json'),'utf8')).packages
@@ -21,11 +23,17 @@ export const sourceZip=brand.executable+'-'+version+'-source.zip'
 export const tabFiles=['capture.mjs','manifest.json','popup.html','popup.mjs','_locales/ko/messages.json','_locales/en/messages.json']
 export const releaseDocs=['LICENSE','START.ko.md','START.en.md','docs/CONNECT.ko.md','CHANGELOG.md',...tabFiles.map(f=>'web/tab/'+f)]
 export const sourceFiles=[
-  ...appFiles,'package-lock.json','.gitignore','.gitattributes','.github/pull_request_template.md','README.md',...releaseDocs.filter(f=>!appFiles.includes(f)),
+  ...appFiles,'package-lock.json','.gitignore','.gitattributes','.github/pull_request_template.md','README.md','README.en.md',...releaseDocs.filter(f=>!appFiles.includes(f)),
+  'docs/checkout.gif','docs/editor-ko.png','docs/editor-en.png','docs/comparison-ko.png','docs/comparison-en.png',
+  'docs/CHECKOUT.ko.md','docs/CHECKOUT.en.md','docs/COMPARE.ko.md','docs/tutorial-ko.png','docs/tools-ko.png',
+  'docs/checkout-grid.png','docs/checkout-edit.png','docs/checkout-review.png',
+  'docs/examples/checkout-result.html',
+  ...['00-original','A-banner','B-payment','C-dialog'].map(name=>'docs/examples/checkout/'+name+'.html'),
   'docs/INTRO.ko.md','docs/BUILD.ko.md','docs/layout.png','docs/versions.png','docs/share.png','시안 열기.cmd','test/Taskbar.cs',
   'web/logo.ico','test/WindowRestore.cs','test/window-icons.mjs','test/untouched.mjs',
+  'test/comparisons.test.mjs','test/comparisons.mjs','test/candidate-fixture.mjs','test/appearance.mjs',
   ...'Archive.cs Launcher.cs Desktop.cs webview.mjs icon.mjs build.mjs distribution.mjs package.mjs'.split(' ').map(f=>'tools/'+f),
-  ...'harness desktop start copies drawing layers portable scroll nested history connect navigation workspace keys language keys.test retention.test tabs story freeze unit.test mcp.test sources.test versions.test timeline.test windows package'.split(' ').map(f=>'test/'+f+'.mjs')
+  ...'harness desktop start sessions copies drawing layers portable scroll nested history connect navigation workspace keys language keys.test retention.test tabs story freeze unit.test mcp.test sources.test versions.test timeline.test windows package'.split(' ').map(f=>'test/'+f+'.mjs')
 ]
 export const csc=join(process.env.SystemRoot || 'C:\\Windows','Microsoft.NET','Framework64','v4.0.30319','csc.exe')
 export const sha=filename=>createHash('sha256').update(readFileSync(filename)).digest('hex')

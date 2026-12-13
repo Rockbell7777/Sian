@@ -1,10 +1,9 @@
 #history {height:26px;gap:5px;min-width:0;font-size:11.5px;padding:0 6px;color:#6045bd;background:#f5f2ff}
 #history svg {width:14px;flex:none}
-#history span,#archiveTitle,#archiveSession,#currentPin strong,.draftRow b,.draftRow small,#versions :is(strong,small),#versionName {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#history span,#archiveTitle,#currentPin strong,.draftRow b,.draftRow small,#versions :is(strong,small),#versionName {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #archive {width:min(600px,95vw);overflow:hidden;max-height:92dvh}
 #archive[open] {display:flex;flex-direction:column}
 #archive .dialogTop,#enlarged .dialogTop {flex:none;gap:9px;border-bottom:1px solid var(--edge);padding:13px 17px 13px 22px}
-#archiveSession {font-size:12px;color:#676e7e;max-width:28%}
 #archiveBack {margin-left:-8px}
 #libraryView {padding:20px 22px 13px;overflow:auto;scrollbar-width:thin}
 #currentPin {gap:13px;background:#f2efff;width:100%;justify-content:flex-start;height:auto;padding:12px 16px;border-radius:10px;margin-bottom:16px;color:#5936ca}
@@ -50,7 +49,7 @@
 .sceneRow>.showVersions,.sceneRow>small {min-width:96px;text-align:center}
 .showVersions {color:var(--accent);font-size:12px;gap:6px}
 .showVersions svg {width:15px}
-.emptyList {text-align:center;padding:56px 16px;font-size:13px;color:#64697c}
+.emptyList {text-align:center;padding:36px 16px 12px;font-size:13px;color:#64697c}
 .footnote {font-size:12px;margin:16px 0 4px;color:#73778a}
 #archive.detail {width:min(950px,95vw);height:min(740px,92dvh)}
 #versionView {display:grid;grid-template-columns:228px minmax(0,1fr);flex:1;min-height:0}
@@ -156,7 +155,6 @@
 }
 @media(max-width:650px){
   #archiveTitle {margin:0}
-  #archiveSession {font-size:11px;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 }
 @media(max-width:550px){
   #versionMeta span {display:block}
@@ -195,6 +193,7 @@
 }
 @media(max-height:570px) {
   #archive.detail .dialogTop {padding-block:4px}
+  #archive.detail #versionNotes {margin-top:7px}
   #versions button {gap:1px;padding-block:5px}
   #versionActions {padding-block:7px}
   .versionBar {padding-top:3px}
@@ -222,7 +221,9 @@
 #cleanupDialog .dialogTop,#cleanupDialog .dialogButtons {padding:14px 20px;flex:none}
 .cleanupContent {overflow:auto;padding:4px 22px 18px;font-size:13px;color:#595f72;line-height:1.65;overflow-wrap:anywhere}
 .cleanupContent p {margin:5px 0}
-#cleanupSession {color:#6241d6}
+#cleanupTarget {display:grid;gap:6px;margin-bottom:8px;font-weight:600}
+#cleanupGroup {min-width:0;width:100%;height:34px;padding-inline:8px;border:1px solid #c9cedd;border-radius:7px;background:white}
+#cleanupProjects {max-height:5lh;overflow:auto;color:#574092;font-weight:600}
 .limits {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 10px}
 .limits label {font-weight:600;color:#34394d;display:grid;gap:5px;min-width:0}
 .limits input {width:100%;height:36px;border:1px solid #cdd1de;border-radius:7px;padding:6px 10px}
